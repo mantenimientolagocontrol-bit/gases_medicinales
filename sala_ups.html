@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema Integrado de Inspección UPS</title>
+  <title>Sistema Integrado de Inspección UPS - Servicio de Electricidad</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
@@ -27,6 +27,21 @@
       border-color: #f59e0b !important;
       outline: none;
     }
+    @keyframes blinkRed {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1.1);
+        box-shadow: 0 0 12px #ef4444, 0 0 20px rgba(239, 68, 68, 0.8);
+      }
+      50% {
+        opacity: 0.25;
+        transform: scale(0.85);
+        box-shadow: 0 0 2px #ef4444;
+      }
+    }
+    .red-dot-blink {
+      animation: blinkRed 1.1s infinite ease-in-out;
+    }
   </style>
 </head>
 <body class="min-h-screen font-sans pb-12 selection:bg-amber-500 selection:text-black">
@@ -36,19 +51,20 @@
     <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
       <div class="flex items-center space-x-3">
         <div class="bg-amber-500/20 p-2 rounded-xl border border-amber-500/30">
-          <i class="fa-solid fa-shield-halved text-amber-500 text-xl"></i>
+          <i class="fa-solid fa-bolt text-amber-500 text-xl"></i>
         </div>
         <div>
           <h1 class="font-extrabold text-lg leading-none tracking-wide text-white uppercase">SISTEMA UPS</h1>
-          <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase mt-0.5">INSPECCIÓN UNIFICADA</p>
+          <p class="text-[10px] text-amber-400 font-bold tracking-wider uppercase mt-0.5">SERVICIO DE ELECTRICIDAD • INSPECCIÓN UNIFICADA</p>
         </div>
       </div>
 
       <!-- BOTONES DE NAVEGACIÓN TIPO PESTAÑA -->
       <nav class="hidden md:flex bg-[#1e293b] p-1 rounded-xl border border-slate-700/60 space-x-1">
-        <button id="tab-btn-inspeccion" onclick="switchTab('inspeccion')" class="py-1.5 px-4 rounded-lg flex items-center space-x-2 text-xs font-semibold tab-active transition-all">
+        <button id="tab-btn-inspeccion" onclick="switchTab('inspeccion')" class="py-1.5 px-4 rounded-lg flex items-center space-x-2 text-xs font-semibold tab-active transition-all relative">
           <i class="fa-solid fa-shield-halved"></i>
           <span>Inspección</span>
+          <span id="nav-alert-dot" class="hidden w-2.5 h-2.5 rounded-full bg-red-500 red-dot-blink ml-1"></span>
         </button>
         <button id="tab-btn-registros" onclick="switchTab('registros')" class="py-1.5 px-4 rounded-lg flex items-center space-x-2 text-xs font-semibold text-slate-300 hover:text-white transition-all">
           <i class="fa-solid fa-clock-rotate-left"></i>
@@ -69,7 +85,10 @@
 
     <!-- PESTAÑAS MÓVILES -->
     <nav class="flex md:hidden bg-[#1e293b] border-t border-slate-800 justify-around p-1">
-      <button onclick="switchTab('inspeccion')" class="py-2 px-3 text-xs font-bold text-amber-500">Inspección</button>
+      <button onclick="switchTab('inspeccion')" class="py-2 px-3 text-xs font-bold text-amber-500 flex items-center space-x-1.5">
+        <span>Inspección</span>
+        <span id="nav-alert-dot-mobile" class="hidden w-2 h-2 rounded-full bg-red-500 red-dot-blink"></span>
+      </button>
       <button onclick="switchTab('registros')" class="py-2 px-3 text-xs font-bold text-slate-400">Registros</button>
       <button onclick="switchTab('lcd')" class="py-2 px-3 text-xs font-bold text-slate-400">LCD</button>
     </nav>
@@ -79,14 +98,41 @@
 
     <!-- ================= TAB 1: INSPECCIÓN ================= -->
     <section id="tab-inspeccion" class="block space-y-6">
+
+      <!-- PANEL DE RECORDATORIOS DE CONTROL DIARIO -->
+      <div class="bg-[#111827] rounded-2xl border border-slate-800/90 p-5 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-white font-bold text-sm flex items-center space-x-2 uppercase tracking-wider">
+              <i class="fa-solid fa-bell text-amber-500"></i>
+              <span>Recordatorio de Control Diario</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">El punto rojo titila al llegar el día y horario programado; desaparece al registrar el control diario.</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button type="button" onclick="sincronizarConSheets(true)" title="Sincronizar controles realizados desde Google Sheets" class="text-[11px] bg-[#1e293b] hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center space-x-1.5 transition-all">
+              <i class="fa-solid fa-rotate text-amber-400"></i>
+              <span>Sincronizar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TARJETAS DE ESTADO POR SALA -->
+        <div id="reminders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Renderizado dinámicamente por JS -->
+        </div>
+      </div>
       
       <!-- CONFIGURACIÓN INICIAL DE LA INSPECCIÓN -->
       <div class="bg-[#111827] rounded-2xl border border-slate-800/80 p-5 shadow-xl relative overflow-hidden">
         <div class="flex justify-between items-center mb-5 border-b border-slate-800 pb-3">
-          <h2 class="text-white font-bold text-base flex items-center space-x-2 tracking-wide">
-            <i class="fa-solid fa-sliders text-amber-500"></i>
-            <span>Configuración Inicial de la Inspección</span>
-          </h2>
+          <div>
+            <h2 class="text-white font-bold text-base flex items-center space-x-2 tracking-wide">
+              <i class="fa-solid fa-sliders text-amber-500"></i>
+              <span>Configuración Inicial de la Inspección</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Servicio de Electricidad</p>
+          </div>
           <span id="live-clock" class="text-xs bg-[#1e293b] text-slate-300 px-3 py-1 rounded-lg font-mono border border-slate-700">
             --/--/---- --:--:--
           </span>
@@ -95,8 +141,14 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <!-- 1. Sala Técnica -->
           <div>
-            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">1. SALA TÉCNICA</label>
-            <select id="select-sala" onchange="actualizarEquiposSala()" class="w-full text-sm rounded-xl p-3 font-semibold border">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">1. SALA TÉCNICA</label>
+              <span id="sala-selected-alert" class="hidden text-[11px] text-rose-400 font-bold flex items-center space-x-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 red-dot-blink inline-block"></span>
+                <span>Control diario pendiente</span>
+              </span>
+            </div>
+            <select id="select-sala" onchange="onSalaChange()" class="w-full text-sm rounded-xl p-3 font-semibold border">
               <option value="SALA (A) - 1°P">SALA (A) - 1°P (11 UPS)</option>
               <option value="SALA (B) - 1°P">SALA (B) - 1°P (8 UPS)</option>
               <option value="SALA (D) - 2°P">SALA (D) - 2°P (3 UPS)</option>
@@ -105,37 +157,28 @@
             <p id="sala-help" class="text-[11px] text-slate-400 mt-1.5">Carga dinámicamente los equipos asignados de la sala.</p>
           </div>
 
-          <!-- 2. UPS Objetivo -->
+          <!-- 2. Tipo de Inspección -->
           <div>
-            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">2. UPS OBJETIVO</label>
-            <select id="select-ups-objetivo" onchange="renderWorkflow()" class="w-full text-sm rounded-xl p-3 font-semibold border">
-              <!-- Dinámico -->
-            </select>
-            <p id="ups-help" class="text-[11px] text-slate-400 mt-1.5">Recorrerá las UPS en orden correlativo.</p>
+            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">2. TIPO DE INSPECCIÓN</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" id="btn-tipo-Diario" onclick="setTipoInspeccion('Diario')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/10">
+                Diario
+              </button>
+              <button type="button" id="btn-tipo-Periodico" onclick="setTipoInspeccion('Periodico')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-[#1e293b] text-cyan-400 border-slate-700 hover:bg-slate-800">
+                Periódico
+              </button>
+              <button type="button" id="btn-tipo-Alarma" onclick="setTipoInspeccion('Alarma')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-[#1e293b] text-rose-400 border-slate-700 hover:bg-slate-800">
+                <i class="fa-solid fa-triangle-exclamation mr-1 text-rose-500"></i>Alarma
+              </button>
+            </div>
+            <p id="tipo-desc" class="text-[11px] text-slate-400 mt-1.5">Revisión rápida de estado operativo e indicadores frontales de toda la sala.</p>
           </div>
-        </div>
-
-        <!-- 3. Tipo de Inspección -->
-        <div class="mt-5">
-          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">3. TIPO DE INSPECCIÓN</label>
-          <div class="grid grid-cols-3 gap-3">
-            <button type="button" id="btn-tipo-Diario" onclick="setTipoInspeccion('Diario')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/10">
-              Diario
-            </button>
-            <button type="button" id="btn-tipo-Periodico" onclick="setTipoInspeccion('Periodico')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-[#1e293b] text-cyan-400 border-slate-700 hover:bg-slate-800">
-              Periódico
-            </button>
-            <button type="button" id="btn-tipo-Alarma" onclick="setTipoInspeccion('Alarma')" class="py-3 px-3 rounded-xl font-bold text-xs border transition-all bg-[#1e293b] text-rose-400 border-slate-700 hover:bg-slate-800">
-              <i class="fa-solid fa-triangle-exclamation mr-1 text-rose-500"></i>Alarma
-            </button>
-          </div>
-          <p id="tipo-desc" class="text-[11px] text-slate-400 mt-2">Revisión rápida de estado operativo e indicadores frontales.</p>
         </div>
 
         <!-- Operarios Firmantes Bar -->
         <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-[#182234] p-4 rounded-xl border border-slate-700/60 gap-3">
           <div>
-            <span class="text-xs font-bold text-slate-300 block mb-1">Operarios firmantes:</span>
+            <span class="text-xs font-bold text-slate-300 block mb-1">Operarios firmantes (Servicio de Electricidad):</span>
             <div id="chips-operarios" class="flex flex-wrap gap-1.5">
               <span class="text-xs text-amber-500 font-medium">⚠️ Debe seleccionar al menos un operario</span>
             </div>
@@ -167,7 +210,7 @@
         <div class="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
           <h2 class="text-white font-bold text-base flex items-center space-x-2">
             <i class="fa-solid fa-list-check text-amber-500"></i>
-            <span>Historial de Inspecciones</span>
+            <span>Historial de Inspecciones — Servicio de Electricidad</span>
           </h2>
           <button onclick="cargarHistorial()" class="text-xs bg-[#1e293b] hover:bg-slate-700 text-slate-200 py-1.5 px-3 rounded-lg border border-slate-700 flex items-center space-x-1">
             <i class="fa-solid fa-arrows-rotate"></i>
@@ -273,15 +316,364 @@
       "Olmedo Orlando", "Soria Carlos", "Masman Diego"
     ];
 
+    // Fechas base por defecto para ciclo de 14 días (Miércoles para Sala D, Jueves para Sala E)
+    // Se pueden alternar de semana desde la interfaz con el botón de ciclo si corresponde la semana opuesta
+    const DEFAULT_ANCHOR_SALA_D = '2026-11-25'; // Miércoles
+    const DEFAULT_ANCHOR_SALA_E = '2026-11-26'; // Jueves
+    const STORAGE_KEY_DONE = 'ups_controles_diarios_completados_v1';
+    const STORAGE_KEY_ANCHORS = 'ups_ciclo_14d_anchors_v1';
+
     let currentTipo = 'Diario';
     let operariosSeleccionados = [];
+    let estadoRecordatoriosCache = {};
 
-    // Inicialización automática garantizada
     window.onload = function() {
       startClock();
       renderOperariosModal();
-      actualizarEquiposSala();
+      actualizarRecordatorios();
+      renderWorkflow();
+      sincronizarConSheets(false);
     };
+
+    function getLocalDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(yyyyMmDd) {
+      const [y, m, d] = yyyyMmDd.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function getAnchors14Dias() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_ANCHORS) || '{}');
+        return {
+          "SALA (D) - 2°P": saved["SALA (D) - 2°P"] || DEFAULT_ANCHOR_SALA_D,
+          "SALA (E) - Piso E": saved["SALA (E) - Piso E"] || DEFAULT_ANCHOR_SALA_E
+        };
+      } catch (e) {
+        return {
+          "SALA (D) - 2°P": DEFAULT_ANCHOR_SALA_D,
+          "SALA (E) - Piso E": DEFAULT_ANCHOR_SALA_E
+        };
+      }
+    }
+
+    function alternarCiclo14Dias(sala, event) {
+      if (event) event.stopPropagation();
+      const anchors = getAnchors14Dias();
+      const current = parseLocalDate(anchors[sala]);
+      current.setDate(current.getDate() + 7);
+      anchors[sala] = getLocalDateStr(current);
+      localStorage.setItem(STORAGE_KEY_ANCHORS, JSON.stringify(anchors));
+      actualizarRecordatorios();
+    }
+
+    function getCompletadosMap() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_DONE) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function marcarControlCompletado(sala, fechaStr, slotKey) {
+      const map = getCompletadosMap();
+      const fullKey = `${sala}|${fechaStr}|${slotKey}`;
+      map[fullKey] = true;
+      localStorage.setItem(STORAGE_KEY_DONE, JSON.stringify(map));
+      actualizarRecordatorios();
+    }
+
+    function esControlCompletado(sala, fechaStr, slotKey) {
+      const map = getCompletadosMap();
+      return Boolean(map[`${sala}|${fechaStr}|${slotKey}`]);
+    }
+
+    function calcularProximoFecha14Dias(now, targetDow, anchorStr) {
+      const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const anchor = parseLocalDate(anchorStr);
+      const msPorDia = 24 * 60 * 60 * 1000;
+
+      // Buscar el día de semana correspondiente esta semana
+      const diffDow = targetDow - hoy.getDay();
+      const candidato = new Date(hoy);
+      candidato.setDate(hoy.getDate() + diffDow);
+
+      const diasDesdeAnchor = Math.round((candidato - anchor) / msPorDia);
+      const mod14 = ((diasDesdeAnchor % 14) + 14) % 14;
+
+      if (mod14 !== 0) {
+        // Esta semana no toca; toca la próxima semana
+        candidato.setDate(candidato.getDate() + 7);
+      } else if (candidato < hoy) {
+        // Era esta semana pero ya pasó el día
+        candidato.setDate(candidato.getDate() + 14);
+      }
+      return candidato;
+    }
+
+    function evaluarEstadoSala(sala, now) {
+      const fechaHoy = getLocalDateStr(now);
+      const dow = now.getDay(); // 0 = Dom, 1 = Lun, ..., 6 = Sáb
+      const minutosActuales = now.getHours() * 60 + now.getMinutes();
+
+      // SALA A y SALA B: Diario (L-V 07:00 y 14:00 | S-D 12:00)
+      if (sala === "SALA (A) - 1°P" || sala === "SALA (B) - 1°P") {
+        const esFinde = (dow === 0 || dow === 6);
+
+        if (esFinde) {
+          const slot = "12:00";
+          const completado = esControlCompletado(sala, fechaHoy, slot);
+          // Se activa desde 11:30 hs (30 min antes) hasta el final del día si no se hizo
+          const enHorario = minutosActuales >= (11 * 60 + 30);
+          return {
+            sala,
+            nombreCorto: sala.startsWith("SALA (A)") ? "Sala A (1°P)" : "Sala B (1°P)",
+            regla: "Sáb y Dom: 12:00 hs",
+            turnoActual: "12:00 hs",
+            slotKey: slot,
+            fechaObjetivo: fechaHoy,
+            pendienteActivo: enHorario && !completado,
+            completadoHoy: completado,
+            proximoTexto: completado ? "Completado hoy (12:00 hs)" : (enHorario ? "¡Toca ahora! (12:00 hs)" : "Hoy a las 12:00 hs")
+          };
+        } else {
+          // Lunes a Viernes: Turno 1 (07:00 hs) y Turno 2 (14:00 hs)
+          const done07 = esControlCompletado(sala, fechaHoy, "07:00");
+          const done14 = esControlCompletado(sala, fechaHoy, "14:00");
+
+          // Turno mañana: activo desde 06:30 hasta las 13:29 si no está hecho
+          if (minutosActuales >= (6 * 60 + 30) && minutosActuales < (13 * 60 + 30)) {
+            return {
+              sala,
+              nombreCorto: sala.startsWith("SALA (A)") ? "Sala A (1°P)" : "Sala B (1°P)",
+              regla: "Lun a Vie: 07:00 y 14:00 hs",
+              turnoActual: "07:00 hs",
+              slotKey: "07:00",
+              fechaObjetivo: fechaHoy,
+              pendienteActivo: !done07,
+              completadoHoy: done07,
+              proximoTexto: done07 ? "Turno 07:00 OK • Próximo 14:00 hs" : "¡Toca ahora! Turno 07:00 hs"
+            };
+          }
+
+          // Turno tarde: activo desde 13:30 en adelante si no está hecho
+          if (minutosActuales >= (13 * 60 + 30)) {
+            return {
+              sala,
+              nombreCorto: sala.startsWith("SALA (A)") ? "Sala A (1°P)" : "Sala B (1°P)",
+              regla: "Lun a Vie: 07:00 y 14:00 hs",
+              turnoActual: "14:00 hs",
+              slotKey: "14:00",
+              fechaObjetivo: fechaHoy,
+              pendienteActivo: !done14,
+              completadoHoy: done14,
+              proximoTexto: done14 ? "Turnos del día completados" : "¡Toca ahora! Turno 14:00 hs"
+            };
+          }
+
+          // Antes de las 06:30 hs
+          return {
+            sala,
+            nombreCorto: sala.startsWith("SALA (A)") ? "Sala A (1°P)" : "Sala B (1°P)",
+            regla: "Lun a Vie: 07:00 y 14:00 hs",
+            turnoActual: "07:00 hs",
+            slotKey: "07:00",
+            fechaObjetivo: fechaHoy,
+            pendienteActivo: false,
+            completadoHoy: false,
+            proximoTexto: "Próximo hoy a las 07:00 hs"
+          };
+        }
+      }
+
+      // SALA D: Cada 14 días, Miércoles (dow = 3) a las 07:00 hs
+      if (sala === "SALA (D) - 2°P") {
+        const anchors = getAnchors14Dias();
+        const proxFecha = calcularProximoFecha14Dias(now, 3, anchors[sala]);
+        const proxFechaStr = getLocalDateStr(proxFecha);
+        const esHoy = (proxFechaStr === fechaHoy);
+        const completado = esControlCompletado(sala, fechaHoy, "07:00");
+        const enHorario = esHoy && minutosActuales >= (6 * 60 + 30);
+
+        const fFormateada = proxFecha.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+
+        return {
+          sala,
+          nombreCorto: "Sala D (2°P)",
+          regla: "Cada 14 días • Miércoles 07:00 hs",
+          turnoActual: "07:00 hs",
+          slotKey: "07:00",
+          fechaObjetivo: fechaHoy,
+          es14Dias: true,
+          pendienteActivo: enHorario && !completado,
+          completadoHoy: esHoy && completado,
+          proximoTexto: (esHoy && completado)
+            ? "Completado hoy (Miércoles 07:00 hs)"
+            : (enHorario ? "¡Toca hoy! Miércoles 07:00 hs" : `Próximo: Mié ${fFormateada} • 07:00 hs`)
+        };
+      }
+
+      // SALA E: Cada 14 días, Jueves (dow = 4) a las 07:00 hs
+      if (sala === "SALA (E) - Piso E") {
+        const anchors = getAnchors14Dias();
+        const proxFecha = calcularProximoFecha14Dias(now, 4, anchors[sala]);
+        const proxFechaStr = getLocalDateStr(proxFecha);
+        const esHoy = (proxFechaStr === fechaHoy);
+        const completado = esControlCompletado(sala, fechaHoy, "07:00");
+        const enHorario = esHoy && minutosActuales >= (6 * 60 + 30);
+
+        const fFormateada = proxFecha.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+
+        return {
+          sala,
+          nombreCorto: "Sala E (Piso E)",
+          regla: "Cada 14 días • Jueves 07:00 hs",
+          turnoActual: "07:00 hs",
+          slotKey: "07:00",
+          fechaObjetivo: fechaHoy,
+          es14Dias: true,
+          pendienteActivo: enHorario && !completado,
+          completadoHoy: esHoy && completado,
+          proximoTexto: (esHoy && completado)
+            ? "Completado hoy (Jueves 07:00 hs)"
+            : (enHorario ? "¡Toca hoy! Jueves 07:00 hs" : `Próximo: Jue ${fFormateada} • 07:00 hs`)
+        };
+      }
+    }
+
+    function actualizarRecordatorios() {
+      const now = new Date();
+      const salas = Object.keys(SALAS_EQUIPOS);
+      const estados = salas.map(s => evaluarEstadoSala(s, now));
+
+      estadoRecordatoriosCache = {};
+      estados.forEach(st => { estadoRecordatoriosCache[st.sala] = st; });
+
+      const hayAlgunPendiente = estados.some(st => st.pendienteActivo);
+
+      // Indicador en pestaña de navegación
+      const navDot = document.getElementById('nav-alert-dot');
+      const navDotMobile = document.getElementById('nav-alert-dot-mobile');
+      if (navDot) navDot.classList.toggle('hidden', !hayAlgunPendiente);
+      if (navDotMobile) navDotMobile.classList.toggle('hidden', !hayAlgunPendiente);
+
+      // Renderizar tarjetas de recordatorio
+      const grid = document.getElementById('reminders-grid');
+      if (grid) {
+        grid.innerHTML = estados.map(st => {
+          const borderClass = st.pendienteActivo
+            ? 'border-red-500/80 bg-red-950/20 hover:bg-red-950/30'
+            : (st.completadoHoy ? 'border-emerald-700/50 bg-[#182234]' : 'border-slate-800 bg-[#182234] hover:border-slate-700');
+
+          return `
+            <div onclick="seleccionarSalaDesdeRecordatorio('${st.sala}')" class="rounded-xl border ${borderClass} p-3.5 cursor-pointer transition-all flex flex-col justify-between relative select-none">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-extrabold text-xs text-white tracking-wide">${st.nombreCorto}</span>
+                ${st.pendienteActivo
+                  ? `<span class="flex items-center space-x-1.5" title="Control diario pendiente">
+                       <span class="text-[10px] font-bold text-red-400 uppercase">Pendiente</span>
+                       <span class="w-3 h-3 rounded-full bg-red-500 red-dot-blink inline-block"></span>
+                     </span>`
+                  : (st.completadoHoy
+                      ? `<span class="text-[10px] font-bold text-emerald-400 flex items-center space-x-1"><i class="fa-solid fa-circle-check"></i><span>Realizado</span></span>`
+                      : `<span class="text-[10px] font-semibold text-slate-500"><i class="fa-regular fa-clock"></i> Programado</span>`
+                    )
+                }
+              </div>
+              <p class="text-[10px] text-slate-400 mb-1.5">${st.regla}</p>
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-800/80">
+                <span class="text-[11px] font-semibold ${st.pendienteActivo ? 'text-red-300' : (st.completadoHoy ? 'text-emerald-300' : 'text-amber-400/90')}">
+                  ${st.proximoTexto}
+                </span>
+                ${st.es14Dias ? `
+                  <button type="button" onclick="alternarCiclo14Dias('${st.sala}', event)" title="Cambiar semana del ciclo de 14 días" class="text-[10px] text-slate-400 hover:text-amber-400 bg-slate-900/80 px-1.5 py-0.5 rounded border border-slate-700">
+                    <i class="fa-solid fa-calendar-week"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Actualizar opciones del <select id="select-sala"> y aviso junto al label
+      const selectSala = document.getElementById('select-sala');
+      if (selectSala) {
+        const valorActual = selectSala.value;
+        Array.from(selectSala.options).forEach(opt => {
+          const st = estadoRecordatoriosCache[opt.value];
+          const baseText = opt.value === "SALA (A) - 1°P" ? "SALA (A) - 1°P (11 UPS)"
+                         : opt.value === "SALA (B) - 1°P" ? "SALA (B) - 1°P (8 UPS)"
+                         : opt.value === "SALA (D) - 2°P" ? "SALA (D) - 2°P (3 UPS)"
+                         : "SALA (E) - Piso E (2 UPS)";
+          opt.text = (st && st.pendienteActivo) ? `🔴 ${baseText} — [CONTROL PENDIENTE ${st.turnoActual}]` : baseText;
+        });
+
+        const alertBadge = document.getElementById('sala-selected-alert');
+        const stActual = estadoRecordatoriosCache[valorActual];
+        if (alertBadge && stActual) {
+          alertBadge.classList.toggle('hidden', !stActual.pendienteActivo);
+        }
+      }
+    }
+
+    function seleccionarSalaDesdeRecordatorio(sala) {
+      const selectSala = document.getElementById('select-sala');
+      if (selectSala) {
+        selectSala.value = sala;
+      }
+      setTipoInspeccion('Diario');
+      actualizarRecordatorios();
+    }
+
+    function onSalaChange() {
+      actualizarRecordatorios();
+      renderWorkflow();
+    }
+
+    // Sincroniza registros diarios ya guardados hoy en Google Sheets para apagar el tilde rojo en otros dispositivos
+    async function sincronizarConSheets(mostrarFeedback) {
+      const hoyStr = getLocalDateStr(new Date());
+      const salas = Object.keys(SALAS_EQUIPOS);
+
+      for (const sala of salas) {
+        try {
+          const res = await fetch(`${WEBHOOK_URL}?sala=${encodeURIComponent(sala)}`);
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            data.forEach(item => {
+              if (item.tipoInspeccion === 'Diario' && String(item.fecha).startsWith(hoyStr)) {
+                const horaParts = String(item.hora || '00:00').split(':').map(Number);
+                const mins = (horaParts[0] || 0) * 60 + (horaParts[1] || 0);
+
+                if (sala === "SALA (A) - 1°P" || sala === "SALA (B) - 1°P") {
+                  const dow = new Date().getDay();
+                  if (dow === 0 || dow === 6) {
+                    marcarControlCompletado(sala, hoyStr, "12:00");
+                  } else {
+                    if (mins < (13 * 60 + 30)) marcarControlCompletado(sala, hoyStr, "07:00");
+                    else marcarControlCompletado(sala, hoyStr, "14:00");
+                  }
+                } else {
+                  marcarControlCompletado(sala, hoyStr, "07:00");
+                }
+              }
+            });
+          }
+        } catch (e) {
+          // Silencioso si no hay red
+        }
+      }
+      actualizarRecordatorios();
+      if (mostrarFeedback) {
+        alert('Estado de controles diarios sincronizado con Google Sheets.');
+      }
+    }
 
     function startClock() {
       const update = () => {
@@ -294,6 +686,11 @@
         const s = String(now.getSeconds()).padStart(2, '0');
         const reloj = document.getElementById('live-clock');
         if (reloj) reloj.innerText = `${d}/${m}/${y} ${h}:${min}:${s}`;
+
+        // Actualizar evaluación de recordatorios cada minuto (en segundo 00)
+        if (now.getSeconds() === 0) {
+          actualizarRecordatorios();
+        }
       };
       update();
       setInterval(update, 1000);
@@ -348,21 +745,6 @@
       }
     }
 
-    function actualizarEquiposSala() {
-      const salaSel = document.getElementById('select-sala');
-      const selectUps = document.getElementById('select-ups-objetivo');
-      if(!salaSel || !selectUps) return;
-
-      const sala = salaSel.value;
-      const equipos = SALAS_EQUIPOS[sala] || [];
-
-      selectUps.innerHTML = `
-        <option value="TODA LA SALA">★ TODA LA SALA (Recorrido secuencial completo - ${equipos.length} UPS)</option>
-        ${equipos.map(eq => `<option value="${eq}">${eq}</option>`).join('')}
-      `;
-      renderWorkflow();
-    }
-
     function setTipoInspeccion(tipo) {
       currentTipo = tipo;
       ['Diario', 'Periodico', 'Alarma'].forEach(t => {
@@ -379,9 +761,9 @@
 
       const desc = document.getElementById('tipo-desc');
       if (desc) {
-        if (tipo === 'Diario') desc.innerText = "Revisión rápida de estado operativo e indicadores frontales.";
-        if (tipo === 'Periodico') desc.innerText = "Toma detallada de parámetros eléctricos, voltajes y baterías.";
-        if (tipo === 'Alarma') desc.innerText = "Diagnóstico de evento anómalo y matriz de acciones correctivas.";
+        if (tipo === 'Diario') desc.innerText = "Revisión rápida de estado operativo e indicadores frontales de toda la sala.";
+        if (tipo === 'Periodico') desc.innerText = "Toma detallada de parámetros eléctricos, voltajes y baterías de toda la sala.";
+        if (tipo === 'Alarma') desc.innerText = "Diagnóstico individual de evento anómalo y matriz de acciones correctivas.";
       }
 
       renderWorkflow();
@@ -389,12 +771,7 @@
 
     function getEquiposActuales() {
       const sala = document.getElementById('select-sala').value;
-      const objetivo = document.getElementById('select-ups-objetivo').value;
-      if (objetivo === 'TODA LA SALA' || !objetivo) {
-        return SALAS_EQUIPOS[sala] || [];
-      } else {
-        return [objetivo];
-      }
+      return SALAS_EQUIPOS[sala] || [];
     }
 
     function renderWorkflow() {
@@ -410,14 +787,17 @@
       const equipos = SALAS_EQUIPOS[sala] || [];
       return `
         <div class="bg-[#111827] rounded-2xl border border-rose-900/50 p-5 shadow-xl">
-          <h2 class="text-rose-400 font-bold text-base mb-4 flex items-center space-x-2 border-b border-rose-900/40 pb-2">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>Reporte de Alarma / Evento Crítico</span>
-          </h2>
+          <div class="flex justify-between items-center mb-4 border-b border-rose-900/40 pb-2">
+            <h2 class="text-rose-400 font-bold text-base flex items-center space-x-2">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>Reporte de Alarma / Evento Crítico</span>
+            </h2>
+            <span class="text-xs bg-rose-950/60 text-rose-300 px-2.5 py-1 rounded-lg border border-rose-800/50">${sala}</span>
+          </div>
           <div class="space-y-4 text-xs">
             <div>
-              <label class="block font-bold text-slate-300 uppercase mb-2">UPS Afectada</label>
-              <select id="alarma-ups" class="w-full rounded-xl p-3 text-sm font-semibold border">
+              <label class="block font-bold text-slate-300 uppercase mb-2">UPS Afectada (Selección Individual)</label>
+              <select id="alarma-ups" class="w-full rounded-xl p-3 text-sm font-semibold border border-rose-800/60">
                 ${equipos.map(e => `<option value="${e}">${e}</option>`).join('')}
               </select>
             </div>
@@ -453,7 +833,7 @@
           <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex justify-between items-center">
             <div>
               <p class="text-xs uppercase font-extrabold text-amber-500 tracking-wider">INSPECCIÓN DIARIA RUTINARIA</p>
-              <p class="text-sm font-bold text-white mt-0.5">${equipos.length === 1 ? equipos[0] : 'RECORRIDO COMPLETO SALA'}</p>
+              <p class="text-sm font-bold text-white mt-0.5">RECORRIDO COMPLETO DE SALA (${equipos.length} EQUIPOS)</p>
             </div>
             <span class="text-xs bg-[#1e293b] text-slate-300 px-3 py-1 rounded-lg border border-slate-700">
               ${sala}
@@ -512,7 +892,7 @@
           <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex justify-between items-center">
             <div>
               <p class="text-xs uppercase font-extrabold text-cyan-400 tracking-wider">CONTROL PERIÓDICO - MEDICIONES</p>
-              <p class="text-sm font-bold text-white mt-0.5">${equipos.length === 1 ? equipos[0] : 'RECORRIDO COMPLETO SALA'}</p>
+              <p class="text-sm font-bold text-white mt-0.5">RECORRIDO COMPLETO DE SALA (${equipos.length} EQUIPOS)</p>
             </div>
             <span class="text-xs bg-[#1e293b] text-slate-300 px-3 py-1 rounded-lg border border-slate-700">
               ${sala}
@@ -572,14 +952,13 @@
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Guardando en Google Sheets...</span>`;
 
       const now = new Date();
-      const fechaStr = now.toISOString().split('T')[0];
+      const fechaStr = getLocalDateStr(now);
       const horaStr = now.toTimeString().split(' ')[0].substring(0, 5);
 
       const sala = document.getElementById('select-sala').value;
-      const objetivo = document.getElementById('select-ups-objetivo').value;
       const equipos = getEquiposActuales();
 
-      let equipoStr = objetivo === 'TODA LA SALA' ? `TODA LA SALA [${sala}]` : objetivo;
+      let equipoStr = `TODA LA SALA [${sala}]`;
       let estadoEventosConsolidado = '-';
       let estadoGeneral = 'Ok';
       let medicionesConsolidadas = '-';
@@ -648,6 +1027,12 @@
           body: JSON.stringify(payload)
         });
 
+        // Si se registró un control Diario, apagar el tilde/punto rojo del turno correspondiente
+        if (currentTipo === 'Diario') {
+          const stSala = evaluarEstadoSala(sala, now);
+          marcarControlCompletado(sala, fechaStr, stSala.slotKey);
+        }
+
         alert('¡Inspección registrada con éxito en la planilla!');
         renderWorkflow();
       } catch (err) {
@@ -681,7 +1066,7 @@
               <p class="text-slate-300"><strong>Eventos/Estado:</strong> ${item.estadoEventos || '-'}</p>
               <p class="text-slate-300"><strong>Mediciones:</strong> ${item.mediciones || '-'}</p>
               <p class="text-slate-400"><strong>Acción:</strong> ${item.accionVerificacion || '-'}</p>
-              <p class="text-slate-500 text-[10px] pt-1.5 border-t border-slate-800">Técnicos: ${item.operarios || '-'}</p>
+              <p class="text-slate-500 text-[10px] pt-1.5 border-t border-slate-800">Técnicos (Servicio de Electricidad): ${item.operarios || '-'}</p>
               
               <button onclick="eliminarRegistro(${item.filaIndex}, '${item.sala}')" class="absolute top-4 right-4 text-rose-400 hover:text-rose-300 p-1" title="Eliminar registro">
                 <i class="fa-solid fa-trash-can text-sm"></i>

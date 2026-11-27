@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Servicio de Electricidad - Sub-Estación y Transferencias</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.15);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.15);
+      --whatsapp: #16a34a;
+      --whatsapp-hover: #15803d;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto 40px auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .service-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #93c5fd;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    /* Tarjetas Principales Desplegables (Módulos e Informe) */
+    .module-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .module-header {
+      width: 100%;
+      background: linear-gradient(90deg, #1e293b, #263449);
+      border: none;
+      color: var(--text);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s ease;
+    }
+
+    .module-header:hover {
+      background: linear-gradient(90deg, #253349, #2f4059);
+    }
+
+    .module-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .module-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .module-subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .module-arrow {
+      font-size: 1.1rem;
+      color: #93c5fd;
+      background-color: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .module-card.open .module-arrow {
+      transform: rotate(180deg);
+    }
+
+    .module-body {
+      display: none;
+      padding: 18px;
+      border-top: 1px solid var(--border);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .module-card.open .module-body {
+      display: block;
+    }
+
+    .card {
+      background-color: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card:last-child {
+      margin-bottom: 0;
+    }
+
+    .step-badge {
+      display: inline-block;
+      background-color: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .card h2 {
+      font-size: 1.08rem;
+      margin-bottom: 10px;
+      color: #fff;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .card h3 {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      margin: 14px 0 10px 0;
+    }
+
+    .info-box {
+      background-color: var(--card-alt);
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .plc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
+    .led-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--card-alt);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      transition: opacity 0.2s ease;
+      gap: 10px;
+    }
+
+    .led-row.locked {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .led-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .led-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-green {
+      background-color: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .dot-blink {
+      background-color: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: blink 1s infinite;
+    }
+
+    .dot-red {
+      background-color: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .dot-off {
+      background-color: #475569;
+      border: 1px solid #64748b;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .led-sub {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toggle-group input[type="radio"],
+    .toggle-group input[type="checkbox"] {
+      display: none;
+    }
+
+    .toggle-group label {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-group input:checked + label.opt-ok {
+      background-color: var(--ok);
+      color: #052e16;
+      border-color: var(--ok);
+    }
+
+    .toggle-group input:checked + label.opt-bad {
+      background-color: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .toggle-group input:checked + label.opt-warn {
+      background-color: var(--warn);
+      color: #451a03;
+      border-color: var(--warn);
+    }
+
+    .toggle-group input:checked + label.opt-neutral {
+      background-color: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .toggle-group input:checked + label.opt-none {
+      background-color: #64748b;
+      color: #fff;
+      border-color: #94a3b8;
+    }
+
+    .q-divider {
+      width: 1px;
+      background-color: var(--border);
+      margin: 0 2px;
+      align-self: stretch;
+    }
+
+    #reseteo-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 8px;
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger);
+    }
+
+    #reseteo-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .reseteo-title {
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .trafo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .report-filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-panel {
+      background-color: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .sub-panel-header {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 12px;
+      color: #93c5fd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label.field-title {
+      display: block;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    select, input[type="number"], input[type="time"], input[type="date"], input[type="datetime-local"], textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .supply-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .amp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .analyzer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .amp-grid, .analyzer-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .amp-item label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .time-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-mini {
+      background-color: var(--border);
+      color: var(--text);
+      border: none;
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-mini:hover {
+      background-color: #475569;
+    }
+
+    .selector-led-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background-color: var(--card-alt);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .selector-col {
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .led-col {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: rgba(15, 23, 42, 0.55);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .operators-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 8px;
+    }
+
+    .op-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--card-alt);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      user-select: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .op-chip:has(input:checked) {
+      border-color: var(--primary);
+      background-color: rgba(59, 130, 246, 0.18);
+      font-weight: 600;
+    }
+
+    .op-chip input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--card-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: #334155;
+    }
+
+    .btn-whatsapp {
+      background-color: var(--whatsapp);
+      color: #fff;
+    }
+
+    .btn-whatsapp:hover {
+      background-color: var(--whatsapp-hover);
+    }
+
+    .resumen-texto {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+      max-height: 340px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+
+    .copy-feedback {
+      color: var(--ok);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .status-banner {
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .status-banner.saving {
+      display: block;
+      background-color: var(--warn-bg);
+      color: #fcd34d;
+      border: 1px solid var(--warn);
+    }
+
+    .status-banner.saved {
+      display: block;
+      background-color: var(--ok-bg);
+      color: #86efac;
+      border: 1px solid var(--ok);
+    }
+
+    .status-banner.error {
+      display: block;
+      background-color: var(--danger-bg);
+      color: #fca5a5;
+      border: 1px solid var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="service-tag">⚡ Servicio de Electricidad</div>
+      <h1>Sub-Estación y Transferencias</h1>
+      <p>Seleccione el módulo para cargar controles o generar informes y estadísticas.</p>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- INFORME / ESTADÍSTICA (PARTE SUPERIOR)                    -->
+    <!-- ========================================================= -->
+    <div class="module-card" id="mod-informe">
+      <button type="button" class="module-header" onclick="toggleModule('mod-informe')">
+        <div class="module-title-wrap">
+          <span class="module-title">📊 Informe y Estadística</span>
+          <span class="module-subtitle">Generar resumen estadístico o listado por período y equipo</span>
+        </div>
+        <span class="module-arrow">▼</span>
+      </button>
+
+      <div class="module-body">
+        <div class="report-filters">
+          <div class="field">
+            <label class="field-title" for="rep_modulo">Módulo / Registro</label>
+            <select id="rep_modulo">
+              <option value="TODOS">Todos los registros</option>
+              <option value="TRANSFERENCIA_A">Transferencia A</option>
+              <option value="SUBESTACION_B">SubEstación - Transferencia B</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-title" for="rep_tipo">Formato de Informe</label>
+            <select id="rep_tipo">
+              <option value="ESTADISTICA">Estadística y resumen</option>
+              <option value="DETALLE">Listado detallado</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-title" for="rep_desde">Desde</label>
+            <input type="date" id="rep_desde">
+          </div>
+
+          <div class="field">
+            <label class="field-title" for="rep_hasta">Hasta</label>
+            <input type="date" id="rep_hasta">
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top: 6px;">
+          <button type="button" class="btn btn-primary" id="btn-generar-informe" onclick="generarInformeEstadistico()">Generar Informe</button>
+        </div>
+
+        <div class="status-banner" id="rep-status"></div>
+        <div class="resumen-texto" id="rep-salida" style="display: none;"></div>
+        <div class="copy-feedback" id="rep-copy-feedback">✓ Informe copiado al portapapeles.</div>
+
+        <div class="actions" id="rep-acciones" style="display: none;">
+          <button type="button" class="btn btn-secondary" onclick="copiarInforme()">📋 Copiar Informe</button>
+          <a id="btn-rep-whatsapp" class="btn btn-whatsapp" target="_blank" rel="noopener noreferrer">💬 Enviar a WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TARJETA 1: SUBESTACIÓN - TRANSFERENCIA B                  -->
+    <!-- ========================================================= -->
+    <div class="module-card" id="mod-sub-b">
+      <button type="button" class="module-header" onclick="toggleModule('mod-sub-b')">
+        <div class="module-title-wrap">
+          <span class="module-title">SubEstación-Transferencia B</span>
+          <span class="module-subtitle">Control PLC CompactLogix, Transformadores T1/T2 y Transferencia B</span>
+        </div>
+        <span class="module-arrow">▼</span>
+      </button>
+
+      <div class="module-body">
+        <form id="subestacionForm">
+          <!-- PASO 1: PLC -->
+          <section class="card">
+            <span class="step-badge">Paso 1 de 3</span>
+            <h2>1) PLC — Allen-Bradley (CompactLogix L36ERM)</h2>
+            <div class="info-box">
+              <strong>Condición normal:</strong> <b>RUN, NS, I/O, OK</b> deben estar encendidos en verde y <b>LINK 2</b> en verde parpadeante.<br>
+              <strong>Criterio de Reseteo:</strong> Se debe resetear si <b>FORCE, LINK 1 o SD</b> se encuentran encendidos, o si los anteriores están apagados o de otro color (seguir indicaciones de tablero).
+            </div>
+
+            <div class="plc-grid">
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-green"></span>
+                  <div>RUN <span class="led-sub">Debe estar verde fijo</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_run" id="run_si" value="SI" checked onchange="evaluarPLC()">
+                  <label for="run_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_run" id="run_no" value="NO" onchange="evaluarPLC()">
+                  <label for="run_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-green"></span>
+                  <div>NS <span class="led-sub">Debe estar verde</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_ns" id="ns_si" value="SI" checked onchange="evaluarPLC()">
+                  <label for="ns_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_ns" id="ns_no" value="NO" onchange="evaluarPLC()">
+                  <label for="ns_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-green"></span>
+                  <div>I/O <span class="led-sub">Debe estar verde</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_io" id="io_si" value="SI" checked onchange="evaluarPLC()">
+                  <label for="io_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_io" id="io_no" value="NO" onchange="evaluarPLC()">
+                  <label for="io_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-blink"></span>
+                  <div>LINK 2 <span class="led-sub">Verde parpadeante</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_link2" id="link2_si" value="SI" checked onchange="evaluarPLC()">
+                  <label for="link2_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_link2" id="link2_no" value="NO" onchange="evaluarPLC()">
+                  <label for="link2_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-green"></span>
+                  <div>OK <span class="led-sub">Debe estar verde</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_ok" id="ok_si" value="SI" checked onchange="evaluarPLC()">
+                  <label for="ok_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_ok" id="ok_no" value="NO" onchange="evaluarPLC()">
+                  <label for="ok_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-off"></span>
+                  <div>FORCE <span class="led-sub">¿Encendido? (Normal: NO)</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_force" id="force_si" value="SI" onchange="evaluarPLC()">
+                  <label for="force_si" class="opt-bad">SÍ</label>
+                  <input type="radio" name="plc_force" id="force_no" value="NO" checked onchange="evaluarPLC()">
+                  <label for="force_no" class="opt-ok">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-off"></span>
+                  <div>LINK 1 <span class="led-sub">¿Encendido? (Normal: NO)</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_link1" id="link1_si" value="SI" onchange="evaluarPLC()">
+                  <label for="link1_si" class="opt-bad">SÍ</label>
+                  <input type="radio" name="plc_link1" id="link1_no" value="NO" checked onchange="evaluarPLC()">
+                  <label for="link1_no" class="opt-ok">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <div class="led-label">
+                  <span class="led-dot dot-off"></span>
+                  <div>SD <span class="led-sub">¿Encendido? (Normal: NO)</span></div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_sd" id="sd_si" value="SI" onchange="evaluarPLC()">
+                  <label for="sd_si" class="opt-bad">SÍ</label>
+                  <input type="radio" name="plc_sd" id="sd_no" value="NO" checked onchange="evaluarPLC()">
+                  <label for="sd_no" class="opt-ok">NO</label>
+                </div>
+              </div>
+            </div>
+
+            <div id="reseteo-box">
+              <div class="reseteo-title">⚠️ Condición anormal detectada en PLC — Requiere verificación de Reseteo</div>
+              <div class="led-row" style="background: rgba(15,23,42,0.7);">
+                <div class="led-label">
+                  <div>¿Se realizó Reseteo según indicaciones del tablero?</div>
+                </div>
+                <div class="toggle-group">
+                  <input type="radio" name="plc_reseteo" id="reset_si" value="SI">
+                  <label for="reset_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="plc_reseteo" id="reset_no" value="NO" checked>
+                  <label for="reset_no" class="opt-bad">NO</label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PASO 2: TRANSFORMADORES -->
+          <section class="card">
+            <span class="step-badge">Paso 2 de 3</span>
+            <h2>2) Transformadores (T1 y T2)</h2>
+
+            <div class="trafo-grid">
+              <div class="sub-panel">
+                <div class="sub-panel-header">Transformador 1 (T1)</div>
+                <div class="field">
+                  <label class="field-title" for="t1_nivel">Nivel de Aceite</label>
+                  <select id="t1_nivel" name="t1_nivel">
+                    <option value="Bien">Bien</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Mal">Mal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-title" for="t1_temp">Temperatura</label>
+                  <select id="t1_temp" name="t1_temp">
+                    <option value="Bien">Bien</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Mal">Mal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-title">Pérdida / Filtración de Aceite</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="t1_perdida" id="t1_perdida_si" value="SI">
+                    <label for="t1_perdida_si" class="opt-bad">SÍ</label>
+                    <input type="radio" name="t1_perdida" id="t1_perdida_no" value="NO" checked>
+                    <label for="t1_perdida_no" class="opt-ok">NO</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-panel">
+                <div class="sub-panel-header">Transformador 2 (T2)</div>
+                <div class="field">
+                  <label class="field-title" for="t2_nivel">Nivel de Aceite</label>
+                  <select id="t2_nivel" name="t2_nivel">
+                    <option value="Bien">Bien</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Mal">Mal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-title" for="t2_temp">Temperatura</label>
+                  <select id="t2_temp" name="t2_temp">
+                    <option value="Bien">Bien</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Mal">Mal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-title">Pérdida / Filtración de Aceite</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="t2_perdida" id="t2_perdida_si" value="SI">
+                    <label for="t2_perdida_si" class="opt-bad">SÍ</label>
+                    <input type="radio" name="t2_perdida" id="t2_perdida_no" value="NO" checked>
+                    <label for="t2_perdida_no" class="opt-ok">NO</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PASO 3: TRANSFERENCIA B -->
+          <section class="card">
+            <span class="step-badge">Paso 3 de 3</span>
+            <h2>3) Transferencia B</h2>
+
+            <h3>a) Alimentación (marcar red y equipos entregando energía)</h3>
+            <div class="supply-grid">
+              <div class="led-row">
+                <span class="led-label">Red Normal</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_red_normal" id="rn_si" value="SI" checked onchange="evaluarAlimentacion()">
+                  <label for="rn_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_red_normal" id="rn_no" value="NO" onchange="evaluarAlimentacion()">
+                  <label for="rn_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row" id="row_alim_t1">
+                <span class="led-label">Transformador 1</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_t1" id="at1_si" value="SI" checked>
+                  <label for="at1_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_t1" id="at1_no" value="NO">
+                  <label for="at1_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row" id="row_alim_t2">
+                <span class="led-label">Transformador 2</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_t2" id="at2_si" value="SI" checked>
+                  <label for="at2_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_t2" id="at2_no" value="NO">
+                  <label for="at2_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row">
+                <span class="led-label">Red Emergencia</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_red_emerg" id="re_si" value="SI" onchange="evaluarAlimentacion()">
+                  <label for="re_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_red_emerg" id="re_no" value="NO" checked onchange="evaluarAlimentacion()">
+                  <label for="re_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row" id="row_alim_g1">
+                <span class="led-label">Generador 1</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_g1" id="ag1_si" value="SI">
+                  <label for="ag1_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_g1" id="ag1_no" value="NO" checked>
+                  <label for="ag1_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+
+              <div class="led-row" id="row_alim_g2">
+                <span class="led-label">Generador 2</span>
+                <div class="toggle-group">
+                  <input type="radio" name="alim_g2" id="ag2_si" value="SI">
+                  <label for="ag2_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="alim_g2" id="ag2_no" value="NO" checked>
+                  <label for="ag2_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="trafo-grid" style="margin-top: 16px;">
+              <div class="sub-panel">
+                <div class="sub-panel-header">b) Interruptor 1 (IA cerrado)</div>
+                <div class="field">
+                  <label class="field-title">Equipo habilitado entregando energía</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="int1_equipo" id="int1_t1" value="T1" checked onchange="toggleCorrientes(1)">
+                    <label for="int1_t1" class="opt-neutral">T1</label>
+                    <input type="radio" name="int1_equipo" id="int1_g1" value="G1" onchange="toggleCorrientes(1)">
+                    <label for="int1_g1" class="opt-neutral">G1</label>
+                    <input type="radio" name="int1_equipo" id="int1_ninguno" value="Ninguno" onchange="toggleCorrientes(1)">
+                    <label for="int1_ninguno" class="opt-none">Ninguno</label>
+                  </div>
+                </div>
+
+                <div class="field" id="int1_corrientes_box">
+                  <label class="field-title">Corrientes (Amp)</label>
+                  <div class="amp-grid">
+                    <div class="amp-item">
+                      <label for="int1_l1">L1 (A)</label>
+                      <input type="number" step="0.1" id="int1_l1" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int1_l2">L2 (A)</label>
+                      <input type="number" step="0.1" id="int1_l2" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int1_l3">L3 (A)</label>
+                      <input type="number" step="0.1" id="int1_l3" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int1_ne">Ne (A)</label>
+                      <input type="number" step="0.1" id="int1_ne" placeholder="0.0">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-title" for="int1_hora">Hora de lectura</label>
+                  <div class="time-row">
+                    <input type="time" id="int1_hora">
+                    <button type="button" class="btn-mini" onclick="setHoraActual('int1_hora')">Ahora</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-panel">
+                <div class="sub-panel-header">c) Interruptor 2 (IA cerrado)</div>
+                <div class="field">
+                  <label class="field-title">Equipo habilitado entregando energía</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="int2_equipo" id="int2_t2" value="T2" checked onchange="toggleCorrientes(2)">
+                    <label for="int2_t2" class="opt-neutral">T2</label>
+                    <input type="radio" name="int2_equipo" id="int2_g2" value="G2" onchange="toggleCorrientes(2)">
+                    <label for="int2_g2" class="opt-neutral">G2</label>
+                    <input type="radio" name="int2_equipo" id="int2_ninguno" value="Ninguno" onchange="toggleCorrientes(2)">
+                    <label for="int2_ninguno" class="opt-none">Ninguno</label>
+                  </div>
+                </div>
+
+                <div class="field" id="int2_corrientes_box">
+                  <label class="field-title">Corrientes (Amp)</label>
+                  <div class="amp-grid">
+                    <div class="amp-item">
+                      <label for="int2_l1">L1 (A)</label>
+                      <input type="number" step="0.1" id="int2_l1" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int2_l2">L2 (A)</label>
+                      <input type="number" step="0.1" id="int2_l2" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int2_l3">L3 (A)</label>
+                      <input type="number" step="0.1" id="int2_l3" placeholder="0.0">
+                    </div>
+                    <div class="amp-item">
+                      <label for="int2_ne">Ne (A)</label>
+                      <input type="number" step="0.1" id="int2_ne" placeholder="0.0">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-title" for="int2_hora">Hora de lectura</label>
+                  <div class="time-row">
+                    <input type="time" id="int2_hora">
+                    <button type="button" class="btn-mini" onclick="setHoraActual('int2_hora')">Ahora</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <h3>d) Observaciones</h3>
+            <div class="field">
+              <textarea id="observaciones" rows="3" placeholder="Ingresar novedades, alarmas en display o comentarios de maniobra..."></textarea>
+            </div>
+
+            <h3>e) Fecha, Hora y Listado de Operarios</h3>
+            <div class="field" style="max-width: 280px; margin-bottom: 14px;">
+              <label class="field-title" for="fecha_hora">Fecha y Hora del Control</label>
+              <input type="datetime-local" id="fecha_hora" required>
+            </div>
+
+            <label class="field-title" style="display:block; font-size:0.84rem; color:#cbd5e1; margin-bottom:8px; font-weight:600;">
+              Operarios intervinientes (selección múltiple):
+            </label>
+            <div class="operators-grid" id="lista-operarios-b"></div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="btn-guardar-b" onclick="guardarB()">Guardar</button>
+              <button type="button" class="btn btn-secondary" onclick="reiniciarFormularioB()">Limpiar Formulario</button>
+            </div>
+            <div class="status-banner" id="status-b"></div>
+          </section>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TARJETA 2: TRANSFERENCIA A                                -->
+    <!-- ========================================================= -->
+    <div class="module-card" id="mod-trans-a">
+      <button type="button" class="module-header" onclick="toggleModule('mod-trans-a')">
+        <div class="module-title-wrap">
+          <span class="module-title">Transferencia A</span>
+          <span class="module-subtitle">Analizador (V, A, kW), Interruptores Q1/Q2, Selectoras y Señalización</span>
+        </div>
+        <span class="module-arrow">▼</span>
+      </button>
+
+      <div class="module-body">
+        <form id="transferenciaAForm">
+          <section class="card">
+            <span class="step-badge">Medición</span>
+            <h2>1) Analizador de Red</h2>
+            <div class="analyzer-grid">
+              <div class="amp-item">
+                <label for="ta_volt">Tensión — V (Volt)</label>
+                <input type="number" step="0.1" id="ta_volt" placeholder="Ej: 380">
+              </div>
+              <div class="amp-item">
+                <label for="ta_amp">Corriente — A (Amp)</label>
+                <input type="number" step="0.1" id="ta_amp" placeholder="Ej: 145.5">
+              </div>
+              <div class="amp-item">
+                <label for="ta_kw">Potencia — kW</label>
+                <input type="number" step="0.1" id="ta_kw" placeholder="Ej: 92.4">
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <span class="step-badge">Interruptores</span>
+            <h2>2) Estado de Interruptores</h2>
+            <div class="trafo-grid">
+              <!-- Q1 (Red) -->
+              <div class="sub-panel">
+                <div class="sub-panel-header">Interruptor Q1 (Red)</div>
+                <div class="field">
+                  <label class="field-title">Estado y condiciones activas:</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="ta_q1_estado" id="ta_q1_abierto" value="Abierto">
+                    <label for="ta_q1_abierto" class="opt-neutral">Abierto</label>
+
+                    <input type="radio" name="ta_q1_estado" id="ta_q1_cerrado" value="Cerrado" checked>
+                    <label for="ta_q1_cerrado" class="opt-ok">Cerrado</label>
+
+                    <span class="q-divider"></span>
+
+                    <input type="checkbox" id="ta_q1_falla" value="Falla">
+                    <label for="ta_q1_falla" class="opt-bad">Falla</label>
+
+                    <input type="checkbox" id="ta_q1_cargado" value="Cargado">
+                    <label for="ta_q1_cargado" class="opt-warn">Cargado</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Q2 (RGrupo) -->
+              <div class="sub-panel">
+                <div class="sub-panel-header">Interruptor Q2 (RGrupo)</div>
+                <div class="field">
+                  <label class="field-title">Estado y condiciones activas:</label>
+                  <div class="toggle-group">
+                    <input type="radio" name="ta_q2_estado" id="ta_q2_abierto" value="Abierto" checked>
+                    <label for="ta_q2_abierto" class="opt-neutral">Abierto</label>
+
+                    <input type="radio" name="ta_q2_estado" id="ta_q2_cerrado" value="Cerrado">
+                    <label for="ta_q2_cerrado" class="opt-ok">Cerrado</label>
+
+                    <span class="q-divider"></span>
+
+                    <input type="checkbox" id="ta_q2_falla" value="Falla">
+                    <label for="ta_q2_falla" class="opt-bad">Falla</label>
+
+                    <input type="checkbox" id="ta_q2_cargado" value="Cargado">
+                    <label for="ta_q2_cargado" class="opt-warn">Cargado</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <span class="step-badge">Maniobra y Señalización</span>
+            <h2>3) Selectoras, Señalización y Reset</h2>
+
+            <div class="selector-led-row">
+              <div class="selector-col">
+                <label class="field-title" for="ta_sel_transf" style="display:block; font-size:0.84rem; color:#cbd5e1; margin-bottom:5px; font-weight:600;">
+                  Selectora Transferencia
+                </label>
+                <select id="ta_sel_transf">
+                  <option value="Automático">Automático</option>
+                  <option value="Manual">Manual</option>
+                </select>
+              </div>
+              <div class="led-col">
+                <span class="led-dot dot-red"></span>
+                <span style="font-size:0.88rem; font-weight:600;">Alarma Grupo:</span>
+                <div class="toggle-group">
+                  <input type="radio" name="ta_led_alarma" id="ta_alarma_si" value="SI">
+                  <label for="ta_alarma_si" class="opt-bad">SÍ</label>
+                  <input type="radio" name="ta_led_alarma" id="ta_alarma_no" value="NO" checked>
+                  <label for="ta_alarma_no" class="opt-ok">NO</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="selector-led-row">
+              <div class="selector-col">
+                <label class="field-title" for="ta_sel_retransf" style="display:block; font-size:0.84rem; color:#cbd5e1; margin-bottom:5px; font-weight:600;">
+                  Selectora Retransferencia
+                </label>
+                <select id="ta_sel_retransf">
+                  <option value="Automático">Automático</option>
+                  <option value="Manual">Manual</option>
+                </select>
+              </div>
+              <div class="led-col">
+                <span class="led-dot dot-green"></span>
+                <span style="font-size:0.88rem; font-weight:600;">Demanda Grupo:</span>
+                <div class="toggle-group">
+                  <input type="radio" name="ta_led_demanda" id="ta_demanda_si" value="SI">
+                  <label for="ta_demanda_si" class="opt-ok">SÍ</label>
+                  <input type="radio" name="ta_led_demanda" id="ta_demanda_no" value="NO" checked>
+                  <label for="ta_demanda_no" class="opt-neutral">NO</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="trafo-grid" style="margin-top: 12px;">
+              <div class="sub-panel">
+                <div class="field">
+                  <label class="field-title" for="ta_sel_grupo">Selectora Grupo</label>
+                  <select id="ta_sel_grupo">
+                    <option value="Automático">Automático</option>
+                    <option value="Off">Off</option>
+                    <option value="Manual">Manual</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="sub-panel">
+                <div class="field">
+                  <label class="field-title" for="ta_reset">Reset</label>
+                  <select id="ta_reset">
+                    <option value="NO" selected>NO</option>
+                    <option value="SI">SÍ</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <h3>Observaciones</h3>
+            <div class="field">
+              <textarea id="ta_observaciones" rows="2" placeholder="Observaciones opcionales de Transferencia A..."></textarea>
+            </div>
+          </section>
+
+          <section class="card">
+            <span class="step-badge">Cierre de Control</span>
+            <h2>4) Fecha, Hora y Listado de Operarios</h2>
+
+            <div class="field" style="max-width: 280px; margin-bottom: 14px;">
+              <label class="field-title" for="ta_fecha_hora">Fecha y Hora de Control</label>
+              <input type="datetime-local" id="ta_fecha_hora" required>
+            </div>
+
+            <label class="field-title" style="display:block; font-size:0.84rem; color:#cbd5e1; margin-bottom:8px; font-weight:600;">
+              LISTADO DE OPERARIOS (selección múltiple):
+            </label>
+            <div class="operators-grid" id="lista-operarios-a"></div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="btn-guardar-a" onclick="guardarA()">Guardar</button>
+              <button type="button" class="btn btn-secondary" onclick="reiniciarFormularioA()">Limpiar Formulario</button>
+            </div>
+            <div class="status-banner" id="status-a"></div>
+          </section>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeD7Qb8CFhdXsi_1v3388F-o04HnoO_Q-Zbc_QfFe4Y97KEG60qMDRWOxb4pi8_Kci/exec";
+
+    const OPERARIOS = [
+      "Murillo José Luis",
+      "Novicov Federico",
+      "Cabañas Gustavo",
+      "Condorí Lucas",
+      "Bejarano Diego",
+      "Landa Alejandro",
+      "Gimenez Andres",
+      "Fernandes Yair",
+      "Sinatra Matías",
+      "Olmedo Orlando",
+      "Soria Carlos",
+      "Masman Diego",
+      "Uncos Luis"
+    ];
+
+    function renderOperarios(containerId, inputName) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = OPERARIOS.map(nombre => `
+        <label class="op-chip">
+          <input type="checkbox" name="${inputName}" value="${nombre}"> ${nombre}
+        </label>
+      `).join("");
+    }
+
+    function toggleModule(id) {
+      document.getElementById(id).classList.toggle("open");
+    }
+
+    function getRadio(name) {
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : "";
+    }
+
+    function getEstadoInterruptorQ(prefix) {
+      const estado = getRadio(`ta_${prefix}_estado`) || "-";
+      const flags = [];
+      if (document.getElementById(`ta_${prefix}_falla`).checked) flags.push("Falla");
+      if (document.getElementById(`ta_${prefix}_cargado`).checked) flags.push("Cargado");
+      return flags.length > 0 ? `${estado} + ${flags.join(" + ")}` : estado;
+    }
+
+    function evaluarPLC() {
+      const run = getRadio("plc_run");
+      const ns = getRadio("plc_ns");
+      const io = getRadio("plc_io");
+      const link2 = getRadio("plc_link2");
+      const ok = getRadio("plc_ok");
+
+      const force = getRadio("plc_force");
+      const link1 = getRadio("plc_link1");
+      const sd = getRadio("plc_sd");
+
+      const fallaEncendidos = (force === "SI" || link1 === "SI" || sd === "SI");
+      const fallaNormales = (run === "NO" || ns === "NO" || io === "NO" || link2 === "NO" || ok === "NO");
+
+      const box = document.getElementById("reseteo-box");
+      if (fallaEncendidos || fallaNormales) {
+        box.classList.add("visible");
+      } else {
+        box.classList.remove("visible");
+        document.getElementById("reset_no").checked = true;
+      }
+    }
+
+    function evaluarAlimentacion() {
+      const redNormal = getRadio("alim_red_normal");
+      const rowT1 = document.getElementById("row_alim_t1");
+      const rowT2 = document.getElementById("row_alim_t2");
+      const t1Inputs = document.querySelectorAll('input[name="alim_t1"]');
+      const t2Inputs = document.querySelectorAll('input[name="alim_t2"]');
+
+      if (redNormal === "NO") {
+        document.getElementById("at1_no").checked = true;
+        document.getElementById("at2_no").checked = true;
+        rowT1.classList.add("locked");
+        rowT2.classList.add("locked");
+        t1Inputs.forEach(inp => inp.disabled = true);
+        t2Inputs.forEach(inp => inp.disabled = true);
+      } else {
+        rowT1.classList.remove("locked");
+        rowT2.classList.remove("locked");
+        t1Inputs.forEach(inp => inp.disabled = false);
+        t2Inputs.forEach(inp => inp.disabled = false);
+      }
+
+      const redEmerg = getRadio("alim_red_emerg");
+      const rowG1 = document.getElementById("row_alim_g1");
+      const rowG2 = document.getElementById("row_alim_g2");
+      const g1Inputs = document.querySelectorAll('input[name="alim_g1"]');
+      const g2Inputs = document.querySelectorAll('input[name="alim_g2"]');
+
+      if (redEmerg === "NO") {
+        document.getElementById("ag1_no").checked = true;
+        document.getElementById("ag2_no").checked = true;
+        rowG1.classList.add("locked");
+        rowG2.classList.add("locked");
+        g1Inputs.forEach(inp => inp.disabled = true);
+        g2Inputs.forEach(inp => inp.disabled = true);
+      } else {
+        rowG1.classList.remove("locked");
+        rowG2.classList.remove("locked");
+        g1Inputs.forEach(inp => inp.disabled = false);
+        g2Inputs.forEach(inp => inp.disabled = false);
+      }
+    }
+
+    function toggleCorrientes(num) {
+      const equipo = getRadio(`int${num}_equipo`);
+      const box = document.getElementById(`int${num}_corrientes_box`);
+      if (equipo === "Ninguno") {
+        box.style.display = "none";
+        document.getElementById(`int${num}_l1`).value = "";
+        document.getElementById(`int${num}_l2`).value = "";
+        document.getElementById(`int${num}_l3`).value = "";
+        document.getElementById(`int${num}_ne`).value = "";
+      } else {
+        box.style.display = "block";
+      }
+    }
+
+    function setHoraActual(inputId) {
+      const ahora = new Date();
+      const hh = String(ahora.getHours()).padStart(2, "0");
+      const mm = String(ahora.getMinutes()).padStart(2, "0");
+      document.getElementById(inputId).value = `${hh}:${mm}`;
+    }
+
+    function setFechaHoraActual(inputId) {
+      const ahora = new Date();
+      const year = ahora.getFullYear();
+      const month = String(ahora.getMonth() + 1).padStart(2, "0");
+      const day = String(ahora.getDate()).padStart(2, "0");
+      const hh = String(ahora.getHours()).padStart(2, "0");
+      const mm = String(ahora.getMinutes()).padStart(2, "0");
+      document.getElementById(inputId).value = `${year}-${month}-${day}T${hh}:${mm}`;
+    }
+
+    function setRangoHoy() {
+      const ahora = new Date();
+      const year = ahora.getFullYear();
+      const month = String(ahora.getMonth() + 1).padStart(2, "0");
+      const day = String(ahora.getDate()).padStart(2, "0");
+      const hoy = `${year}-${month}-${day}`;
+      document.getElementById("rep_desde").value = hoy;
+      document.getElementById("rep_hasta").value = hoy;
+    }
+
+    async function enviarAGoogleSheets(payload, statusId, btnId) {
+      const statusBox = document.getElementById(statusId);
+      const btn = document.getElementById(btnId);
+
+      btn.disabled = true;
+      statusBox.className = "status-banner saving";
+      statusBox.textContent = "⏳ Enviando y cargando registro...";
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        statusBox.className = "status-banner saved";
+        statusBox.textContent = "✅ Registro enviado y cargado correctamente.";
+      } catch (err) {
+        statusBox.className = "status-banner error";
+        statusBox.textContent = "❌ Error al enviar o cargar el registro. Verifique la conexión.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function guardarB() {
+      const operarios = Array.from(document.querySelectorAll('input[name="operarios_b"]:checked'))
+        .map(cb => cb.value);
+
+      if (operarios.length === 0) {
+        alert("Por favor, seleccione al menos un operario del listado.");
+        return;
+      }
+
+      const reseteoVisible = document.getElementById("reseteo-box").classList.contains("visible");
+      const reseteoTexto = reseteoVisible ? getRadio("plc_reseteo") : "No requerido";
+
+      const fechaHoraRaw = document.getElementById("fecha_hora").value;
+      const fechaFormateada = fechaHoraRaw ? fechaHoraRaw.replace("T", " ") : "Sin especificar";
+      const obs = document.getElementById("observaciones").value.trim() || "Sin novedades.";
+
+      const int1Eq = getRadio("int1_equipo");
+      const int1Hora = document.getElementById("int1_hora").value || "--:--";
+      const int1L1 = document.getElementById("int1_l1").value || "-";
+      const int1L2 = document.getElementById("int1_l2").value || "-";
+      const int1L3 = document.getElementById("int1_l3").value || "-";
+      const int1Ne = document.getElementById("int1_ne").value || "-";
+
+      const int2Eq = getRadio("int2_equipo");
+      const int2Hora = document.getElementById("int2_hora").value || "--:--";
+      const int2L1 = document.getElementById("int2_l1").value || "-";
+      const int2L2 = document.getElementById("int2_l2").value || "-";
+      const int2L3 = document.getElementById("int2_l3").value || "-";
+      const int2Ne = document.getElementById("int2_ne").value || "-";
+
+      const payloadB = {
+        tipo: "SUBESTACION_B",
+        fecha_hora: fechaFormateada,
+        operarios: operarios.join(", "),
+        plc_run: getRadio("plc_run"),
+        plc_ns: getRadio("plc_ns"),
+        plc_io: getRadio("plc_io"),
+        plc_link2: getRadio("plc_link2"),
+        plc_ok: getRadio("plc_ok"),
+        plc_force: getRadio("plc_force"),
+        plc_link1: getRadio("plc_link1"),
+        plc_sd: getRadio("plc_sd"),
+        plc_reseteo: reseteoTexto,
+        t1_nivel: document.getElementById("t1_nivel").value,
+        t1_temp: document.getElementById("t1_temp").value,
+        t1_perdida: getRadio("t1_perdida"),
+        t2_nivel: document.getElementById("t2_nivel").value,
+        t2_temp: document.getElementById("t2_temp").value,
+        t2_perdida: getRadio("t2_perdida"),
+        alim_red_normal: getRadio("alim_red_normal"),
+        alim_t1: getRadio("alim_t1"),
+        alim_t2: getRadio("alim_t2"),
+        alim_red_emerg: getRadio("alim_red_emerg"),
+        alim_g1: getRadio("alim_g1"),
+        alim_g2: getRadio("alim_g2"),
+        int1_equipo: int1Eq,
+        int1_l1: int1Eq === "Ninguno" ? "N/A" : int1L1,
+        int1_l2: int1Eq === "Ninguno" ? "N/A" : int1L2,
+        int1_l3: int1Eq === "Ninguno" ? "N/A" : int1L3,
+        int1_ne: int1Eq === "Ninguno" ? "N/A" : int1Ne,
+        int1_hora: int1Hora,
+        int2_equipo: int2Eq,
+        int2_l1: int2Eq === "Ninguno" ? "N/A" : int2L1,
+        int2_l2: int2Eq === "Ninguno" ? "N/A" : int2L2,
+        int2_l3: int2Eq === "Ninguno" ? "N/A" : int2L3,
+        int2_ne: int2Eq === "Ninguno" ? "N/A" : int2Ne,
+        int2_hora: int2Hora,
+        observaciones: obs
+      };
+
+      enviarAGoogleSheets(payloadB, "status-b", "btn-guardar-b");
+    }
+
+    function guardarA() {
+      const operarios = Array.from(document.querySelectorAll('input[name="operarios_a"]:checked'))
+        .map(cb => cb.value);
+
+      if (operarios.length === 0) {
+        alert("Por favor, seleccione al menos un operario del listado.");
+        return;
+      }
+
+      const fechaHoraRaw = document.getElementById("ta_fecha_hora").value;
+      const fechaFormateada = fechaHoraRaw ? fechaHoraRaw.replace("T", " ") : "Sin especificar";
+
+      const payloadA = {
+        tipo: "TRANSFERENCIA_A",
+        fecha_hora: fechaFormateada,
+        operarios: operarios.join(", "),
+        volt: document.getElementById("ta_volt").value || "-",
+        amp: document.getElementById("ta_amp").value || "-",
+        kw: document.getElementById("ta_kw").value || "-",
+        q1: getEstadoInterruptorQ("q1"),
+        q2: getEstadoInterruptorQ("q2"),
+        sel_transf: document.getElementById("ta_sel_transf").value,
+        alarma_grupo: getRadio("ta_led_alarma"),
+        sel_retransf: document.getElementById("ta_sel_retransf").value,
+        demanda_grupo: getRadio("ta_led_demanda"),
+        sel_grupo: document.getElementById("ta_sel_grupo").value,
+        reset: document.getElementById("ta_reset").value,
+        observaciones: document.getElementById("ta_observaciones").value.trim() || "Sin novedades."
+      };
+
+      enviarAGoogleSheets(payloadA, "status-a", "btn-guardar-a");
+    }
+
+    async function generarInformeEstadistico() {
+      const modulo = document.getElementById("rep_modulo").value;
+      const formato = document.getElementById("rep_tipo").value;
+      const desde = document.getElementById("rep_desde").value;
+      const hasta = document.getElementById("rep_hasta").value;
+
+      const statusBox = document.getElementById("rep-status");
+      const salidaBox = document.getElementById("rep-salida");
+      const accionesBox = document.getElementById("rep-acciones");
+      const btn = document.getElementById("btn-generar-informe");
+
+      btn.disabled = true;
+      statusBox.className = "status-banner saving";
+      statusBox.textContent = "⏳ Consultando registros y calculando informe...";
+      document.getElementById("rep-copy-feedback").style.display = "none";
+
+      try {
+        const params = new URLSearchParams({
+          action: "reporte",
+          modulo,
+          desde,
+          hasta
+        });
+        const resp = await fetch(`${APPS_SCRIPT_URL}?${params.toString()}`);
+        const data = await resp.json();
+        const registros = Array.isArray(data) ? data : (Array.isArray(data.registros) ? data.registros : []);
+
+        const filtrados = registros.filter(r => {
+          const tipoReg = String(r.tipo || "").toUpperCase();
+          if (modulo !== "TODOS" && tipoReg !== modulo) return false;
+          const fechaStr = String(r.fecha_hora || "").slice(0, 10);
+          if (desde && fechaStr && fechaStr < desde) return false;
+          if (hasta && fechaStr && fechaStr > hasta) return false;
+          return true;
+        });
+
+        const texto = construirTextoInforme(filtrados, { modulo, formato, desde, hasta });
+        salidaBox.textContent = texto;
+        salidaBox.style.display = "block";
+        accionesBox.style.display = "flex";
+        document.getElementById("btn-rep-whatsapp").href =
+          `https://wa.me/?text=${encodeURIComponent(texto)}`;
+
+        statusBox.className = "status-banner saved";
+        statusBox.textContent = `✅ Informe generado (${filtrados.length} registro(s) analizado(s)).`;
+      } catch (err) {
+        statusBox.className = "status-banner error";
+        statusBox.textContent = "⚠️ No se pudieron leer datos desde Apps Script (verifique que doGet devuelva JSON con los registros).";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function construirTextoInforme(items, { modulo, formato, desde, hasta }) {
+      const rango = `${desde || "Inicio"} a ${hasta || "Hoy"}`;
+      const modLabel = modulo === "TODOS" ? "Todos" : modulo;
+
+      if (items.length === 0) {
+        return `📊 *INFORME SERVICIO DE ELECTRICIDAD*\n• Módulo: ${modLabel}\n• Período: ${rango}\n• Sin registros en el rango seleccionado.`;
+      }
+
+      const cantA = items.filter(x => String(x.tipo).toUpperCase() === "TRANSFERENCIA_A").length;
+      const cantB = items.filter(x => String(x.tipo).toUpperCase() === "SUBESTACION_B").length;
+      const alarmasA = items.filter(x => String(x.alarma_grupo).toUpperCase() === "SI").length;
+      const fallasQ = items.filter(x =>
+        String(x.q1 || "").includes("Falla") || String(x.q2 || "").includes("Falla")
+      ).length;
+      const reseteosB = items.filter(x => String(x.plc_reseteo).toUpperCase() === "SI").length;
+      const perdidasAceite = items.filter(x =>
+        String(x.t1_perdida).toUpperCase() === "SI" || String(x.t2_perdida).toUpperCase() === "SI"
+      ).length;
+
+      const potencias = items
+        .map(x => parseFloat(x.kw))
+        .filter(n => !isNaN(n));
+      const promKw = potencias.length > 0
+        ? (potencias.reduce((a, b) => a + b, 0) / potencias.length).toFixed(1)
+        : "-";
+
+      const lineas = [
+        `📊 *INFORME SERVICIO DE ELECTRICIDAD*`,
+        `• Módulo: ${modLabel} | Período: ${rango}`,
+        `• Total controles: ${items.length} (Transf. A: ${cantA} | SubEst. B: ${cantB})`,
+        `• Potencia prom. Transf. A: ${promKw} kW`,
+        `• Alarmas Grupo (SI): ${alarmasA} | Fallas Q1/Q2: ${fallasQ}`,
+        `• Reseteos PLC: ${reseteosB} | Pérdidas aceite T1/T2: ${perdidasAceite}`
+      ];
+
+      if (formato === "DETALLE") {
+        lineas.push("", "📋 *DETALLE DE REGISTROS*");
+        items.forEach((r, i) => {
+          lineas.push(`${i + 1}. [${r.fecha_hora || "-"}] ${r.tipo || "-"} — ${r.operarios || "-"} (${r.observaciones || "Sin obs."})`);
+        });
+      }
+
+      return lineas.join("\n");
+    }
+
+    function copiarInforme() {
+      const texto = document.getElementById("rep-salida").textContent;
+      navigator.clipboard.writeText(texto).then(() => {
+        document.getElementById("rep-copy-feedback").style.display = "block";
+      });
+    }
+
+    function reiniciarFormularioB() {
+      if (!confirm("¿Desea limpiar todos los campos de SubEstación-Transferencia B?")) return;
+      document.getElementById("subestacionForm").reset();
+      document.getElementById("status-b").style.display = "none";
+      evaluarPLC();
+      evaluarAlimentacion();
+      toggleCorrientes(1);
+      toggleCorrientes(2);
+      setFechaHoraActual("fecha_hora");
+      setHoraActual("int1_hora");
+      setHoraActual("int2_hora");
+    }
+
+    function reiniciarFormularioA() {
+      if (!confirm("¿Desea limpiar todos los campos de Transferencia A?")) return;
+      document.getElementById("transferenciaAForm").reset();
+      document.getElementById("status-a").style.display = "none";
+      setFechaHoraActual("ta_fecha_hora");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderOperarios("lista-operarios-b", "operarios_b");
+      renderOperarios("lista-operarios-a", "operarios_a");
+
+      evaluarPLC();
+      evaluarAlimentacion();
+      toggleCorrientes(1);
+      toggleCorrientes(2);
+
+      setFechaHoraActual("fecha_hora");
+      setHoraActual("int1_hora");
+      setHoraActual("int2_hora");
+      setFechaHoraActual("ta_fecha_hora");
+      setRangoHoy();
+    });
+  </script>
+</body>
+</html>

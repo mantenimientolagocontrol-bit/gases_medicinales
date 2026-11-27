@@ -76,7 +76,14 @@
     const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbypcOJsdakwguuqlaRm4cgTnmvp0DentOUwoMSLSEjCVAx_WTov2j8SW4dr_8pQUrxmTA/exec';
     const WHATSAPP_TARGET_NUMBER = '5492616505569';
 
-    // CONSTANTES Y DATOS NORMATIVOS (PUNTOS E y F)
+    // FECHAS DE ANCLAJE PARA CICLOS CADA 14 DÍAS (YYYY-MM-DD)
+    // Ajustá estas fechas si necesitás desplazar el ciclo quincenal de alguna sala
+    const BIWEEKLY_ANCHORS = {
+      'sala-int-neo': '2026-11-23', // Lunes
+      'sala-utpr': '2026-11-26',    // Jueves
+    };
+
+    // CONSTANTES Y DATOS NORMATIVOS
     const ROOMS = [
       {
         id: 'sala-1-neo',
@@ -85,14 +92,22 @@
         panels: ['#12', '#13', '#14', '#15', '#16'],
         sequenceNote: 'La secuencia va desde la #12 como inicio hasta la #16 como final.',
         description: 'Neonatología Sala 1 - 5 Tableros aislados de distribución crítica',
+        reminderText: 'Martes y Viernes (cada semana)',
+        reminderDays: [2, 5],
+        frequencyType: 'weekly',
+        frequencyLabel: 'Semanal',
       },
       {
         id: 'sala-2-neo',
         name: 'Sala 2 - Neo - TH',
         shortName: 'Sala 2 Neo',
-        panels: ['#20', '#21', '#22', '#23', '#24'],
-        sequenceNote: 'La secuencia va desde la #20 como inicio hasta la #24 como final.',
-        description: 'Neonatología Sala 2 - 5 Tableros aislados de distribución crítica',
+        panels: ['#19', '#20', '#21', '#22', '#23', '#24'],
+        sequenceNote: 'La secuencia va desde la #19 como inicio hasta la #24 como final.',
+        description: 'Neonatología Sala 2 - 6 Tableros aislados de distribución crítica',
+        reminderText: 'Martes y Viernes (cada semana)',
+        reminderDays: [2, 5],
+        frequencyType: 'weekly',
+        frequencyLabel: 'Semanal',
       },
       {
         id: 'partos-terapia',
@@ -101,6 +116,10 @@
         panels: ['#01', '#02', '#03', '#04', '#05', '#06', '#10', '#11'],
         sequenceNote: 'La secuencia va desde la #01 hasta la #11 (saltando de la #06 directamente a la #10).',
         description: 'Centro obstétrico y terapia intensiva materna - 8 Tableros hospitalarios',
+        reminderText: 'Miércoles (cada semana)',
+        reminderDays: [3],
+        frequencyType: 'weekly',
+        frequencyLabel: 'Semanal',
       },
       {
         id: 'sala-int-neo',
@@ -109,6 +128,11 @@
         panels: ['#07', '#08', '#09'],
         sequenceNote: 'La secuencia va desde la #07 como inicio hasta la #09 como final.',
         description: 'Internación Neonatológica - 3 Tableros de suministro vital',
+        reminderText: 'Lunes (cada 14 días)',
+        reminderDays: [1],
+        frequencyType: 'biweekly',
+        anchorDate: BIWEEKLY_ANCHORS['sala-int-neo'],
+        frequencyLabel: 'Quincenal (14 días)',
       },
       {
         id: 'sala-utpr',
@@ -117,6 +141,52 @@
         panels: ['#17', '#18'],
         sequenceNote: 'La secuencia va desde la #17 como inicio hasta la #18 como final.',
         description: 'Unidad de Trabajo de Parto y Recuperación - 2 Tableros hospitalarios',
+        reminderText: 'Jueves (cada 14 días)',
+        reminderDays: [4],
+        frequencyType: 'biweekly',
+        anchorDate: BIWEEKLY_ANCHORS['sala-utpr'],
+        frequencyLabel: 'Quincenal (14 días)',
+      },
+    ];
+
+    const INSPECTION_REMINDERS = [
+      {
+        id: 'rem-neo-1-2',
+        rooms: 'Sala 1 y Sala 2 (Neo)',
+        roomIds: ['sala-1-neo', 'sala-2-neo'],
+        schedule: 'Martes y Viernes de cada semana',
+        days: [2, 5],
+        frequencyType: 'weekly',
+        badge: 'Semanal',
+      },
+      {
+        id: 'rem-partos',
+        rooms: 'Partos / Terapia',
+        roomIds: ['partos-terapia'],
+        schedule: 'Miércoles de cada semana',
+        days: [3],
+        frequencyType: 'weekly',
+        badge: 'Semanal',
+      },
+      {
+        id: 'rem-int-neo',
+        rooms: 'Sala Int. Neo',
+        roomIds: ['sala-int-neo'],
+        schedule: 'Lunes cada 14 días',
+        days: [1],
+        frequencyType: 'biweekly',
+        anchorDate: BIWEEKLY_ANCHORS['sala-int-neo'],
+        badge: 'Cada 14 días',
+      },
+      {
+        id: 'rem-utpr',
+        rooms: 'Sala UTPR',
+        roomIds: ['sala-utpr'],
+        schedule: 'Jueves cada 14 días',
+        days: [4],
+        frequencyType: 'biweekly',
+        anchorDate: BIWEEKLY_ANCHORS['sala-utpr'],
+        badge: 'Cada 14 días',
       },
     ];
 
@@ -165,13 +235,15 @@
         case 'arrow-right':
           return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>;
         case 'arrow-left':
-          return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>;
+          return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m7 7h18"/></svg>;
         case 'send':
           return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>;
         case 'layers':
           return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>;
         case 'history':
           return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>;
+        case 'calendar':
+          return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>;
         case 'users':
           return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>;
         case 'user-plus':
@@ -187,7 +259,7 @@
       }
     };
 
-    // UTILIDADES DE FECHA Y PERSISTENCIA
+    // UTILIDADES DE FECHA, PROGRAMACIÓN Y PERSISTENCIA
     const getCurrentDateFormatted = () => {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -196,6 +268,77 @@
     const getCurrentTimeFormatted = () => {
       const now = new Date();
       return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    };
+
+    const getDayNameEs = (dayIndex) => {
+      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      return days[dayIndex] || '';
+    };
+
+    const parseLocalDate = (dateStr) => {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    };
+
+    const isScheduleDueOnDate = (scheduleObj, targetDateStr) => {
+      const target = parseLocalDate(targetDateStr);
+      const dayOfWeek = target.getDay();
+      if (!Array.isArray(scheduleObj.days) || !scheduleObj.days.includes(dayOfWeek)) {
+        return false;
+      }
+      if (scheduleObj.frequencyType === 'biweekly' && scheduleObj.anchorDate) {
+        const anchor = parseLocalDate(scheduleObj.anchorDate);
+        const msPerDay = 1000 * 60 * 60 * 24;
+        const diffDays = Math.round((target.getTime() - anchor.getTime()) / msPerDay);
+        return Math.abs(diffDays) % 14 === 0;
+      }
+      return true;
+    };
+
+    const hasControlCompletedForRoomOnDate = (inspections, roomId, dateStr) => {
+      return inspections.some(
+        (rec) =>
+          rec.roomId === roomId &&
+          rec.date === dateStr &&
+          (rec.mode === 'checklist' || rec.mode === 'control')
+      );
+    };
+
+    // Retorna: 'due_pending' (rojo titilando) | 'completed' (verde) | 'not_due' (gris)
+    const getReminderVisualState = (roomIds, scheduleObj, inspections, dateStr) => {
+      const completedAll = roomIds.every((rId) =>
+        hasControlCompletedForRoomOnDate(inspections, rId, dateStr)
+      );
+      if (completedAll) {
+        return 'completed';
+      }
+      const isDue = isScheduleDueOnDate(scheduleObj, dateStr);
+      return isDue ? 'due_pending' : 'not_due';
+    };
+
+    const StatusIndicatorDot = ({ state }) => {
+      if (state === 'due_pending') {
+        return (
+          <span className="relative flex h-3 w-3 shrink-0" title="Toca control hoy - Pendiente">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-85"></span>
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600 ring-2 ring-rose-300 dark:ring-rose-900"></span>
+          </span>
+        );
+      }
+      if (state === 'completed') {
+        return (
+          <span
+            className="inline-flex h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900 shrink-0"
+            title="Control realizado en la fecha"
+          ></span>
+        );
+      }
+      return (
+        <span
+          className="inline-flex h-3 w-3 rounded-full bg-slate-400/80 dark:bg-slate-600 shrink-0"
+          title="Sin control programado hoy"
+        ></span>
+      );
     };
 
     const STORAGE_KEY = 'th_maternidad_b_inspections_v3';
@@ -306,8 +449,8 @@
       return lines.join('\n');
     };
 
-    // COMPONENTE: SELECTOR DE OPERARIOS (PUNTO E)
-    const OperatorSelector = ({ selectedOperators, onChange, title = "Operarios Responsables", subtitle = "Seleccione los técnicos intervinientes (Punto E):" }) => {
+    // COMPONENTE: SELECTOR DE OPERARIOS
+    const OperatorSelector = ({ selectedOperators, onChange, title = "Operarios Responsables", subtitle = "Seleccione los técnicos intervinientes:" }) => {
       const [custom, setCustom] = useState('');
       const [showCustom, setShowCustom] = useState(false);
       const [available, setAvailable] = useState(OPERATORS);
@@ -400,7 +543,7 @@
       );
     };
 
-    // FORMULARIO: EMERGENCIA / ALARMA (PUNTO B)
+    // FORMULARIO: EMERGENCIA / ALARMA
     const EmergencyForm = ({ room, date, time, onSubmit, onCancel }) => {
       const [targetPanel, setTargetPanel] = useState(room.panels[0]);
       const [soundAlarmTriggered, setSoundAlarmTriggered] = useState(true);
@@ -520,7 +663,6 @@
           };
           saveInspectionToStorage(recordObj);
 
-          // Abrir WhatsApp automáticamente al número especificado sin mostrarlo
           const textMsg = formatInspectionForWhatsApp(recordObj);
           window.open(`https://api.whatsapp.com/send?phone=${WHATSAPP_TARGET_NUMBER}&text=${encodeURIComponent(textMsg)}`, '_blank');
 
@@ -543,7 +685,7 @@
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-rose-950 dark:text-rose-100">
-                  Punto B: Protocolo de Emergencia / Alarma Sonora
+                  Protocolo de Emergencia / Alarma Sonora
                 </h2>
                 <p className="text-xs sm:text-sm text-rose-800 dark:text-rose-300 mt-1">
                   <strong>Nota obligatoria:</strong> Alarma sonora del Tablero y/o Monitor de Aislación. Seleccione individualmente el TH afectado en {room.name}.
@@ -557,13 +699,13 @@
             <label className="block text-sm font-bold text-slate-900 dark:text-white mb-2">
               1. Seleccione el Tablero Hospitalario individual con Alarma activa:
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
               {room.panels.map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setTargetPanel(p)}
-                  className={`py-3 px-3 rounded-xl border font-mono font-bold text-sm min-h-[48px] flex items-center justify-center gap-2 ${
+                  className={`py-3 px-3 rounded-xl border font-mono font-bold text-base sm:text-lg min-h-[52px] flex items-center justify-center gap-2 ${
                     targetPanel === p
                       ? 'bg-rose-600 text-white border-rose-600 shadow-sm ring-2 ring-rose-400'
                       : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
@@ -579,7 +721,7 @@
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-6">
             <h3 className="font-bold text-slate-900 dark:text-white text-base pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
               <Icon name="zap" className="w-5 h-5 text-amber-500" />
-              <span>Verificaciones Eléctricas en TH {targetPanel}</span>
+              <span>Verificaciones Eléctricas en <span className="font-mono text-lg sm:text-xl font-extrabold text-rose-600 dark:text-rose-400">TH {targetPanel}</span></span>
             </h3>
 
             {/* Tensión Entrada */}
@@ -622,7 +764,7 @@
               <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border text-xs text-slate-700 dark:text-slate-300 space-y-2">
                 <span className="font-bold text-amber-700 dark:text-amber-400 block">📋 PROTOCOLO TÉCNICO OBLIGATORIO:</span>
                 <p className="font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
-                  "ABRIR ITM DE CADA CIRCUITO UNO A LA VEZ PARA SABER CUAL ES EL QUE ESTÁ ORIGINANDO INCONVENIENTE. LUEGO DE SABER EL CIRCUITO, IR DESENCHUFANDO LOS EQUIPOS CONECTADOS PARA EVALUAR CUAL DE TODOS ES EL QUE SE ENCUENTRA DEFECTUOSO."
+                  &#34;ABRIR ITM DE CADA CIRCUITO UNO A LA VEZ PARA SABER CUAL ES EL QUE ESTÁ ORIGINANDO INCONVENIENTE. LUEGO DE SABER EL CIRCUITO, IR DESENCHUFANDO LOS EQUIPOS CONECTADOS PARA EVALUAR CUAL DE TODOS ES EL QUE SE ENCUENTRA DEFECTUOSO.&#34;
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {['Circuito A', 'Circuito B', 'Circuito C', 'Circuito D', 'Circuito E'].map((c) => (
@@ -689,7 +831,7 @@
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button type="button" onClick={() => { setOutOfService(true); setRemainsOperational(false); }} className={`px-3 py-2 rounded-xl text-xs font-bold min-h-[44px] min-w-[55px] ${outOfService === true ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-800 border'}`}>SÍ</button>
-                  <button type="button" onClick={() => setOutOfService(false)} className={`px-3 py-2 rounded-xl text-xs font-bold min-h-[44px] min-w-[55px] ${outOfService === false ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-800 border'}`}>NO</button>
+                  <button type="button" onClick={() => { setOutOfService(false); setRemainsOperational(true); }} className={`px-3 py-2 rounded-xl text-xs font-bold min-h-[44px] min-w-[55px] ${outOfService === false ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-800 border'}`}>NO</button>
                 </div>
               </div>
             </div>
@@ -736,7 +878,7 @@
       );
     };
 
-    // FORMULARIO: CHECK LIST (PUNTO C)
+    // FORMULARIO: CHECK LIST (SECUENCIAL DESDE EL PRIMER EQUIPO HASTA FINALIZAR)
     const ChecklistWizard = ({ room, date, time, onSubmit, onCancel }) => {
       const createDefault = (panels) => panels.map(p => ({
         panelNumber: p,
@@ -781,8 +923,10 @@
       const handleNext = () => {
         if (currentIndex < room.panels.length - 1) {
           setCurrentIndex(currentIndex + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
           setShowOperators(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       };
 
@@ -870,56 +1014,18 @@
 
       return (
         <div className="space-y-6 max-w-4xl mx-auto">
-          {/* Barra de progreso de tableros */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border p-4 sm:p-5 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b gap-2">
-              <div>
-                <span className="text-xs font-mono font-bold text-teal-600 uppercase">Punto C · Check List</span>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{room.name}</h2>
-              </div>
-              <span className="text-xs font-mono text-slate-500">{date} · {time}</span>
-            </div>
-
-            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1">
-              {room.panels.map((p, idx) => {
-                const isCur = !showOperators && idx === currentIndex;
-                const status = panelRecords[idx]?.status;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => { setShowOperators(false); setCurrentIndex(idx); }}
-                    className={`px-3 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap border min-h-[40px] ${
-                      isCur
-                        ? 'bg-teal-600 text-white border-teal-600'
-                        : status === 'Fuera de Servicio'
-                        ? 'bg-rose-50 text-rose-700 border-rose-300'
-                        : status === 'Alerta'
-                        ? 'bg-amber-50 text-amber-800 border-amber-300'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    TH {p} {status === 'Fuera de Servicio' ? '⛔' : status === 'Alerta' ? '⚠️' : ''}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setShowOperators(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border min-h-[40px] ${showOperators ? 'bg-teal-600 text-white' : 'bg-slate-50 dark:bg-slate-800'}`}
-              >
-                Operarios & Envío ({operators.length})
-              </button>
-            </div>
-          </div>
-
           {!showOperators ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border p-4 sm:p-6 shadow-xs space-y-6">
               {/* Paso 1: Estado Operativo */}
               <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-mono font-bold text-teal-600 uppercase">Paso 1 · TH {currentPanel} ({currentIndex + 1} de {room.panels.length})</span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Estado Operativo</h3>
+                  <span className="text-xs font-mono font-bold text-teal-600 uppercase block">
+                    Equipo {currentIndex + 1} de {room.panels.length} · Check List
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white mt-0.5">
+                    TH {currentPanel}
+                  </h3>
+                  <span className="text-xs text-slate-500 block mt-0.5">Estado Operativo</span>
                 </div>
                 <select
                   value={currentData.status}
@@ -934,10 +1040,10 @@
 
               {currentData.status === 'Fuera de Servicio' ? (
                 <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 rounded-xl text-xs text-rose-800 dark:text-rose-200">
-                  <strong>Regla Punto C.1:</strong> Tablero Fuera de Servicio. Se omite el paso 2 y se pasa directamente al siguiente registro.
+                  <strong>Tablero Fuera de Servicio:</strong> Se omite el control de parámetros y se pasa directamente al siguiente equipo en secuencia.
                   <div className="mt-3">
-                    <button type="button" onClick={handleNext} className="px-4 py-2 bg-rose-600 text-white font-bold rounded-lg flex items-center gap-1.5">
-                      <span>Continuar al siguiente TH</span>
+                    <button type="button" onClick={handleNext} className="px-4 py-2 bg-rose-600 text-white font-bold rounded-lg flex items-center gap-1.5 min-h-[44px]">
+                      <span>{currentIndex < room.panels.length - 1 ? `Continuar a TH ${room.panels[currentIndex + 1]}` : 'Continuar a Operarios'}</span>
                       <Icon name="arrow-right" className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -966,7 +1072,7 @@
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b">
                       <div>
                         <span className="font-semibold text-sm block">Indicadores Luminosos</span>
-                        <span className="text-xs text-slate-500">Visualizar "SI" está encendido o "NO" (apagado):</span>
+                        <span className="text-xs text-slate-500">Visualizar &#34;SI&#34; está encendido o &#34;NO&#34; (apagado):</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button type="button" onClick={() => handleSetAllLights(true)} className="text-xs text-teal-600 px-2 py-1 border rounded">Todos SÍ (ON)</button>
@@ -1027,11 +1133,25 @@
                 </div>
               )}
 
-              {/* Controles de avance */}
+              {/* Controles secuenciales de avance */}
               <div className="flex items-center justify-between pt-4 border-t">
-                <button type="button" onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))} disabled={currentIndex === 0} className="px-4 py-2.5 rounded-xl border text-xs font-semibold disabled:opacity-40 min-h-[44px]">Anterior</button>
-                <button type="button" onClick={handleNext} className="px-5 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold min-h-[44px]">
-                  {currentIndex < room.panels.length - 1 ? `Siguiente (TH ${room.panels[currentIndex + 1]})` : 'Paso a Operarios y Envío'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentIndex === 0) {
+                      onCancel();
+                    } else {
+                      setCurrentIndex(currentIndex - 1);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px]"
+                >
+                  {currentIndex === 0 ? 'Cancelar' : 'Anterior'}
+                </button>
+                <button type="button" onClick={handleNext} className="px-5 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold min-h-[44px] flex items-center gap-1.5">
+                  <span>{currentIndex < room.panels.length - 1 ? `Siguiente: TH ${room.panels[currentIndex + 1]}` : 'Finalizar Equipos y Pasar a Operarios'}</span>
+                  <Icon name="arrow-right" className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1039,7 +1159,17 @@
             <div className="space-y-6">
               <OperatorSelector selectedOperators={operators} onChange={setOperators} title="Operarios del Check List" />
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                <button type="button" onClick={() => setShowOperators(false)} disabled={isSubmitting} className="w-full sm:w-auto px-5 py-3 rounded-xl border font-semibold text-sm min-h-[48px]">Volver a Tableros</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOperators(false);
+                    setCurrentIndex(room.panels.length - 1);
+                  }}
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto px-5 py-3 rounded-xl border font-semibold text-sm min-h-[48px]"
+                >
+                  Volver al Último Equipo (TH {room.panels[room.panels.length - 1]})
+                </button>
                 <button
                   type="button"
                   onClick={handleFinalSubmit}
@@ -1065,7 +1195,7 @@
       );
     };
 
-    // FORMULARIO: CONTROL DE MONITOR DE AISLACIÓN (PUNTO D)
+    // FORMULARIO: CONTROL DE MONITOR DE AISLACIÓN (SECUENCIAL DESDE EL PRIMER EQUIPO HASTA FINALIZAR)
     const ControlWizard = ({ room, date, time, onSubmit, onCancel }) => {
       const createDefault = (panels) => panels.map(p => ({
         panelNumber: p,
@@ -1129,8 +1259,10 @@
       const handleNext = () => {
         if (currentIndex < room.panels.length - 1) {
           setCurrentIndex(currentIndex + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
           setShowOperators(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       };
 
@@ -1223,44 +1355,17 @@
 
       return (
         <div className="space-y-6 max-w-4xl mx-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border p-4 sm:p-5 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b gap-2">
-              <div>
-                <span className="text-xs font-mono font-bold text-blue-600 uppercase">Punto D · Control de Monitor</span>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{room.name}</h2>
-              </div>
-              <span className="text-xs font-mono text-slate-500">{date} · {time}</span>
-            </div>
-
-            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1">
-              {room.panels.map((p, idx) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => { setShowOperators(false); setCurrentIndex(idx); }}
-                  className={`px-3 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap border min-h-[40px] ${
-                    !showOperators && idx === currentIndex ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 dark:bg-slate-800'
-                  }`}
-                >
-                  TH {p}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setShowOperators(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border min-h-[40px] ${showOperators ? 'bg-blue-600 text-white' : 'bg-slate-50 dark:bg-slate-800'}`}
-              >
-                Operarios & Envío ({operators.length})
-              </button>
-            </div>
-          </div>
-
           {!showOperators ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border p-4 sm:p-6 shadow-xs space-y-6">
               <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-mono font-bold text-blue-600 uppercase">Paso 1 · TH {currentPanel}</span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Estado Operativo en Monitor</h3>
+                  <span className="text-xs font-mono font-bold text-blue-600 uppercase block">
+                    Equipo {currentIndex + 1} de {room.panels.length} · Control de Monitor
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white mt-0.5">
+                    TH {currentPanel}
+                  </h3>
+                  <span className="text-xs text-slate-500 block mt-0.5">Estado Operativo en Monitor</span>
                 </div>
                 <select
                   value={currentData.status}
@@ -1275,10 +1380,11 @@
 
               {currentData.status === 'Fuera de Servicio' ? (
                 <div className="p-4 bg-rose-50 border rounded-xl text-xs text-rose-800">
-                  <strong>Regla Punto D.1:</strong> Tablero fuera de servicio. Se omite el paso de mediciones.
+                  <strong>Tablero Fuera de Servicio:</strong> Se omite el paso de mediciones y se avanza al siguiente equipo.
                   <div className="mt-3">
-                    <button type="button" onClick={handleNext} className="px-4 py-2 bg-rose-600 text-white font-bold rounded-lg flex items-center gap-1.5">
-                      Continuar al siguiente TH <Icon name="arrow-right" className="w-3.5 h-3.5" />
+                    <button type="button" onClick={handleNext} className="px-4 py-2 bg-rose-600 text-white font-bold rounded-lg flex items-center gap-1.5 min-h-[44px]">
+                      <span>{currentIndex < room.panels.length - 1 ? `Continuar a TH ${room.panels[currentIndex + 1]}` : 'Continuar a Operarios'}</span>
+                      <Icon name="arrow-right" className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -1288,7 +1394,7 @@
                   <div className="p-4 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 rounded-xl space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <span className="font-bold text-sm block">"Test" (OK / Error)</span>
+                        <span className="font-bold text-sm block">&#34;Test&#34; (OK / Error)</span>
                         <span className="text-xs text-blue-800 font-medium">Nota: MANTENER PRESIONADO PARA QUE COMIENCE</span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1385,9 +1491,23 @@
               )}
 
               <div className="flex items-center justify-between pt-4 border-t">
-                <button type="button" onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))} disabled={currentIndex === 0} className="px-4 py-2.5 rounded-xl border text-xs font-semibold disabled:opacity-40 min-h-[44px]">Anterior</button>
-                <button type="button" onClick={handleNext} className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold min-h-[44px]">
-                  {currentIndex < room.panels.length - 1 ? `Siguiente (TH ${room.panels[currentIndex + 1]})` : 'Paso a Operarios y Envío'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentIndex === 0) {
+                      onCancel();
+                    } else {
+                      setCurrentIndex(currentIndex - 1);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px]"
+                >
+                  {currentIndex === 0 ? 'Cancelar' : 'Anterior'}
+                </button>
+                <button type="button" onClick={handleNext} className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold min-h-[44px] flex items-center gap-1.5">
+                  <span>{currentIndex < room.panels.length - 1 ? `Siguiente: TH ${room.panels[currentIndex + 1]}` : 'Finalizar Equipos y Pasar a Operarios'}</span>
+                  <Icon name="arrow-right" className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1395,7 +1515,17 @@
             <div className="space-y-6">
               <OperatorSelector selectedOperators={operators} onChange={setOperators} title="Operarios del Control" />
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                <button type="button" onClick={() => setShowOperators(false)} disabled={isSubmitting} className="w-full sm:w-auto px-5 py-3 rounded-xl border font-semibold text-sm min-h-[48px]">Volver a Monitores</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOperators(false);
+                    setCurrentIndex(room.panels.length - 1);
+                  }}
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto px-5 py-3 rounded-xl border font-semibold text-sm min-h-[48px]"
+                >
+                  Volver al Último Equipo (TH {room.panels[room.panels.length - 1]})
+                </button>
                 <button
                   type="button"
                   onClick={handleFinalSubmit}
@@ -1429,6 +1559,10 @@
       const [inspections, setInspections] = useState(getStoredInspections());
       const [isDark, setIsDark] = useState(false);
 
+      const todayStr = getCurrentDateFormatted();
+      const todayIndex = new Date().getDay();
+      const todayName = getDayNameEs(todayIndex);
+
       useEffect(() => {
         if (isDark) {
           document.documentElement.classList.add('dark');
@@ -1442,6 +1576,10 @@
         setInspections(getStoredInspections());
       };
 
+      const selectedRoomReminderState = selectedRoom
+        ? getReminderVisualState([selectedRoom.id], selectedRoom, inspections, todayStr)
+        : 'not_due';
+
       return (
         <div className="min-h-screen flex flex-col transition-colors">
           {/* Header Superior */}
@@ -1453,7 +1591,7 @@
                 </div>
                 <div>
                   <span className="font-bold text-base tracking-tight block leading-tight text-slate-900 dark:text-white">TH Maternidad</span>
-                  <span className="text-[11px] text-slate-500 block leading-none mt-0.5">Edificio B · Electromedicina</span>
+                  <span className="text-[11px] text-slate-500 block leading-none mt-0.5">Edificio B · Electricidad</span>
                 </div>
               </button>
 
@@ -1491,7 +1629,7 @@
                     {/* Banner de Inicio */}
                     <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-md border border-teal-900/40">
                       <div className="max-w-2xl">
-                        <div className="text-teal-300 text-xs font-semibold tracking-wide uppercase mb-1.5">Edificio "B" Maternidad · Seguridad Eléctrica</div>
+                        <div className="text-teal-300 text-xs font-semibold tracking-wide uppercase mb-1.5">Edificio &#34;B&#34; Maternidad · Seguridad Eléctrica</div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Inspección Operativa de Tableros Hospitalarios</h1>
                         <p className="mt-2 text-sm text-slate-300 leading-relaxed">
                           Seleccione la sala o sector a intervenir para realizar controles de aislación, check list reglamentario o atención de emergencia con alarma.
@@ -1513,44 +1651,150 @@
                       </div>
                     </div>
 
-                    {/* Grilla de las 5 Salas (Punto F) */}
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Salas Quirúrgicas y Cuidados Críticos (Punto F)</h2>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                        {ROOMS.map((r) => (
-                          <div key={r.id} className="bg-white dark:bg-slate-900 rounded-2xl border p-5 flex flex-col justify-between hover:shadow-md transition-all">
-                            <div>
-                              <div className="flex items-start justify-between">
-                                <h3 className="text-base font-bold text-slate-900 dark:text-white">{r.name}</h3>
-                                <span className="text-xs font-mono font-bold px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">{r.panels.length} TH</span>
-                              </div>
-                              <p className="text-xs text-slate-500 mt-2">{r.description}</p>
-                              <div className="mt-4 pt-3 border-t">
-                                <span className="text-[11px] font-medium text-slate-500 block mb-1.5">Secuencia de tableros:</span>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {r.panels.map(p => (
-                                    <span key={p} className="text-xs font-mono font-bold px-2 py-0.5 bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 rounded border border-teal-200">TH {p}</span>
-                                  ))}
-                                </div>
-                                <p className="text-[11px] text-slate-400 mt-2 italic">{r.sequenceNote}</p>
-                              </div>
-                            </div>
-                            <div className="mt-5 pt-3 border-t">
-                              <button
-                                onClick={() => { setSelectedRoom(r); setPreferredMode('checklist'); }}
-                                className="w-full px-4 py-2.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 min-h-[44px]"
-                              >
-                                <span>Intervenir Sala</span>
-                                <Icon name="arrow-right" className="w-4 h-4" />
-                              </button>
-                            </div>
+                    {/* Panel de Recordatorio de Inspección con Semáforo (Rojo titilando / Verde / Gris) */}
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                            <Icon name="calendar" className="w-4 h-4" />
                           </div>
-                        ))}
+                          <div>
+                            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                              Recordatorio de Inspección · Check List Programado
+                            </h2>
+                            <p className="text-xs text-slate-500">Hoy: <strong>{todayName} ({todayStr})</strong></p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2.5 w-2.5 rounded-full bg-rose-600 inline-block"></span>
+                            <span>Toca hoy (pendiente)</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                            <span>Control realizado</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2.5 w-2.5 rounded-full bg-slate-400 inline-block"></span>
+                            <span>No toca hoy</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5">
+                        {INSPECTION_REMINDERS.map((rem) => {
+                          const state = getReminderVisualState(rem.roomIds, rem, inspections, todayStr);
+                          const cardClass =
+                            state === 'due_pending'
+                              ? 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-500 ring-1 ring-rose-500/30'
+                              : state === 'completed'
+                              ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-500 ring-1 ring-emerald-500/25'
+                              : 'bg-slate-100/80 dark:bg-slate-800/50 border-slate-300 dark:border-slate-700 opacity-85';
+
+                          const badgeClass =
+                            state === 'due_pending'
+                              ? 'bg-rose-600 text-white'
+                              : state === 'completed'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300';
+
+                          const statusLabel =
+                            state === 'due_pending'
+                              ? `Toca hoy · ${todayName}`
+                              : state === 'completed'
+                              ? 'Realizado hoy'
+                              : rem.badge;
+
+                          return (
+                            <div
+                              key={rem.id}
+                              className={`p-3 rounded-xl border transition-all flex flex-col justify-between ${cardClass}`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase ${badgeClass}`}>
+                                    {statusLabel}
+                                  </span>
+                                  <StatusIndicatorDot state={state} />
+                                </div>
+                                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">{rem.rooms}</span>
+                                <span className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 block">Check list: <strong>{rem.schedule}</strong></span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Grilla de las 5 Salas */}
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Salas Quirúrgicas y Cuidados Críticos</h2>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                        {ROOMS.map((r) => {
+                          const state = getReminderVisualState([r.id], r, inspections, todayStr);
+                          const cardBorder =
+                            state === 'due_pending'
+                              ? 'border-rose-400 dark:border-rose-700'
+                              : state === 'completed'
+                              ? 'border-emerald-400 dark:border-emerald-700'
+                              : 'border-slate-200 dark:border-slate-800';
+
+                          const reminderBoxClass =
+                            state === 'due_pending'
+                              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 font-semibold'
+                              : state === 'completed'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200 font-semibold'
+                              : 'bg-slate-100/90 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+
+                          return (
+                            <div
+                              key={r.id}
+                              className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 flex flex-col justify-between hover:shadow-md transition-all ${cardBorder}`}
+                            >
+                              <div>
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{r.name}</h3>
+                                  <span className="text-xs font-mono font-bold px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded shrink-0">{r.panels.length} TH</span>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-2">{r.description}</p>
+
+                                {/* Recordatorio de Check List de la sala con punto rojo titilante / verde / gris */}
+                                <div className={`mt-3 px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${reminderBoxClass}`}>
+                                  <div className="flex items-center gap-2">
+                                    <Icon name="calendar" className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Check List: <strong>{r.reminderText}</strong></span>
+                                  </div>
+                                  <StatusIndicatorDot state={state} />
+                                </div>
+
+                                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                                  <span className="text-[11px] font-medium text-slate-500 block mb-1.5">Secuencia de tableros:</span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {r.panels.map(p => (
+                                      <span key={p} className="text-sm font-mono font-extrabold px-2.5 py-1 bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 rounded-lg border border-teal-200 dark:border-teal-900">TH {p}</span>
+                                    ))}
+                                  </div>
+                                  <p className="text-[11px] text-slate-400 mt-2 italic">{r.sequenceNote}</p>
+                                </div>
+                              </div>
+                              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                                <button
+                                  onClick={() => { setSelectedRoom(r); setPreferredMode('checklist'); }}
+                                  className="w-full px-4 py-2.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 min-h-[44px]"
+                                >
+                                  <span>Intervenir Sala</span>
+                                  <Icon name="arrow-right" className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
                 ) : (
-                  /* Wizard de Inspección (Puntos A, B, C, D) */
+                  /* Wizard de Inspección */
                   <div className="space-y-6">
                     <div className="bg-white dark:bg-slate-900 rounded-3xl border p-5 sm:p-6 shadow-sm">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b">
@@ -1561,18 +1805,22 @@
                           <div>
                             <span className="text-xs font-mono font-bold text-teal-600 uppercase">Sector en Intervención</span>
                             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">{selectedRoom.name}</h1>
+                            <span className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                              <StatusIndicatorDot state={selectedRoomReminderState} />
+                              <span>Recordatorio Check List: <strong>{selectedRoom.reminderText}</strong></span>
+                            </span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border">
-                          <span>Fecha: {getCurrentDateFormatted()}</span>
+                        <div className="flex items-center gap-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border self-start sm:self-center">
+                          <span>Fecha: {todayStr}</span>
                           <span>·</span>
                           <span>Hora: {getCurrentTimeFormatted()}</span>
                         </div>
                       </div>
 
-                      {/* Selector de Modo (Punto A.4) */}
+                      {/* Selector de Modo */}
                       <div className="mt-4">
-                        <label className="block text-xs font-bold uppercase tracking-wide mb-2">Punto A.4 · Seleccione Procedimiento:</label>
+                        <label className="block text-xs font-bold uppercase tracking-wide mb-2">Seleccione Procedimiento:</label>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <button
                             type="button"
@@ -1584,7 +1832,7 @@
                             </div>
                             <div>
                               <span className="text-sm font-bold block">Emergencia / Alarma</span>
-                              <span className="text-[11px] text-slate-500 block">Punto B · TH individual</span>
+                              <span className="text-[11px] text-slate-500 block">TH individual</span>
                             </div>
                           </button>
 
@@ -1598,7 +1846,7 @@
                             </div>
                             <div>
                               <span className="text-sm font-bold block">Check List</span>
-                              <span className="text-[11px] text-slate-500 block">Punto C · Secuencial</span>
+                              <span className="text-[11px] text-slate-500 block">Secuencial</span>
                             </div>
                           </button>
 
@@ -1612,7 +1860,7 @@
                             </div>
                             <div>
                               <span className="text-sm font-bold block">Control</span>
-                              <span className="text-[11px] text-slate-500 block">Punto D · Panel Monitor</span>
+                              <span className="text-[11px] text-slate-500 block">Panel Monitor</span>
                             </div>
                           </button>
                         </div>
@@ -1623,7 +1871,7 @@
                     {preferredMode === 'emergencia' && (
                       <EmergencyForm
                         room={selectedRoom}
-                        date={getCurrentDateFormatted()}
+                        date={todayStr}
                         time={getCurrentTimeFormatted()}
                         onCancel={() => setSelectedRoom(null)}
                         onSubmit={() => {
@@ -1636,7 +1884,7 @@
                     {preferredMode === 'checklist' && (
                       <ChecklistWizard
                         room={selectedRoom}
-                        date={getCurrentDateFormatted()}
+                        date={todayStr}
                         time={getCurrentTimeFormatted()}
                         onCancel={() => setSelectedRoom(null)}
                         onSubmit={() => {
@@ -1649,7 +1897,7 @@
                     {preferredMode === 'control' && (
                       <ControlWizard
                         room={selectedRoom}
-                        date={getCurrentDateFormatted()}
+                        date={todayStr}
                         time={getCurrentTimeFormatted()}
                         onCancel={() => setSelectedRoom(null)}
                         onSubmit={() => {
@@ -1722,7 +1970,7 @@
 
           {/* Pie de Página */}
           <footer className="border-t bg-white/70 dark:bg-slate-900/70 text-slate-500 text-xs py-4 px-4 text-center mt-auto">
-            <span>Edificio "B" Maternidad · Departamento de Electromedicina y Mantenimiento</span>
+            <span>Edificio &#34;B&#34; Maternidad · Departamento de Electricidad y Mantenimiento</span>
           </footer>
         </div>
       );

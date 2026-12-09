@@ -36,6 +36,9 @@
       </div>
 
       <div class="flex items-center gap-2 text-xs">
+        <span id="badgeColaOffline" class="hidden px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-500/50 text-amber-300 font-mono text-[11px]">
+          Pendientes offline: <strong id="countColaOffline">0</strong>
+        </span>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-600/50 text-emerald-300 font-mono text-[11px]">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           SCADA/HMI Operativo
@@ -186,8 +189,93 @@
     <!-- FORMULARIO DE ENTRADA -->
     <form id="substationForm" onsubmit="event.preventDefault(); finalizarYEnviar();">
 
-      <!-- 1. ALIMENTACIÓN -->
+      <!-- 0. CONTEXTO OPERATIVO, CRITICIDAD HOSPITALARIA Y SEGURIDAD SRT -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800 mb-4 gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <span class="w-6 h-6 rounded bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs">0</span>
+              TIPO DE ACTUACIÓN, CRITICIDAD HOSPITALARIA Y SEGURIDAD SRT
+            </h3>
+            <p class="text-xs text-slate-400">
+              Clasificación preventiva/predictiva/emergencia, impacto asistencial y controles eléctricos (Dec. 351/79 · SRT · AEA 710).
+            </p>
+          </div>
+          <span class="text-[11px] font-mono text-amber-300 bg-amber-950/40 border border-amber-800/40 px-2.5 py-1 rounded">
+            Ley 19.587 / Dec. 351/79
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1.5">
+            <label for="tipoActuacion" class="block text-xs font-bold text-slate-200 uppercase font-mono">
+              Tipo de Actuación / Mantenimiento
+            </label>
+            <select id="tipoActuacion" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:ring-1 focus:ring-amber-400" onchange="actualizarDiagramaYCalculos()">
+              <option value="Preventivo Programado" selected>Preventivo Programado (Ronda / Inspección periódica)</option>
+              <option value="Predictivo / Condición">Predictivo / Condición (Medición térmica, armónicos, carga)</option>
+              <option value="Correctivo / Emergencia">Correctivo / Emergencia (Falla, transferencia o maniobra urgente)</option>
+            </select>
+            <p class="text-[11px] text-slate-400">
+              Distingue rutina programada, diagnóstico por condición o intervención de emergencia.
+            </p>
+          </div>
+
+          <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1.5">
+            <label for="criticidadAsistencial" class="block text-xs font-bold text-slate-200 uppercase font-mono">
+              Criticidad / Impacto Asistencial
+            </label>
+            <select id="criticidadAsistencial" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:ring-1 focus:ring-amber-400" onchange="actualizarDiagramaYCalculos()">
+              <option value="Crítica - Sin afectación asistencial" selected>Crítica - Continuidad asistencial asegurada</option>
+              <option value="Crítica - Con respaldo / contingencia activa">Crítica - Respaldo / contingencia activa en barras</option>
+              <option value="Alta - Requiere seguimiento preventivo">Alta - Requiere seguimiento o corrección programada</option>
+              <option value="Emergencia - Riesgo de continuidad asistencial">Emergencia - Riesgo o afectación de continuidad asistencial</option>
+            </select>
+            <p class="text-[11px] text-slate-400">
+              Prioriza la continuidad eléctrica de áreas médicas y sistemas críticos.
+            </p>
+          </div>
+        </div>
+
+        <!-- Checklist de Seguridad Eléctrica SRT -->
+        <div class="mt-4 p-3.5 bg-slate-950/80 rounded-xl border border-slate-800">
+          <div class="text-xs font-bold uppercase font-mono text-amber-400 mb-2.5">
+            Checklist de Seguridad Eléctrica y Condiciones de Sala
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+              <input type="checkbox" id="srt_epp" checked class="accent-amber-400 w-4 h-4 cursor-pointer">
+              <span class="text-slate-200">EPP dieléctrico / arc-flash y calzado habilitado</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+              <input type="checkbox" id="srt_ausenciaTension" checked class="accent-amber-400 w-4 h-4 cursor-pointer">
+              <span class="text-slate-200">Corte visible, bloqueo/señalización y 0 V verificados (si aplica)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+              <input type="checkbox" id="srt_entorno" checked class="accent-amber-400 w-4 h-4 cursor-pointer">
+              <span class="text-slate-200">Ventilación, orden, iluminación y extinción operativas</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Observaciones / Hallazgos -->
+        <div class="mt-4">
+          <label for="observacionesCampo" class="block text-xs font-bold text-slate-200 mb-1">
+            Observaciones de Campo, Hallazgos Térmicos/Eléctricos o Maniobras Realizadas
+            <span class="text-slate-400 font-normal">(obligatorio si hay alarma, sobrecarga, desbalance o emergencia)</span>
+          </label>
+          <textarea
+            id="observacionesCampo"
+            rows="2"
+            placeholder="Ej.: Lecturas estables en Barra 1 y Barra 2, temperatura de borneras normal, sin novedades..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
+            oninput="actualizarDiagramaYCalculos()"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- 1. ALIMENTACIÓN -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl mt-6">
         <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -522,7 +610,7 @@
           <span>🚀 FINALIZAR Y ENVIAR RESPUESTAS</span>
         </button>
         <p class="text-center text-xs text-slate-400 mt-2">
-          Envía el informe a la planilla de Google Sheets, genera el archivo CSV de respaldo y reinicia el formulario.
+          Envía el informe a Google Sheets (con respaldo offline automático), descarga CSV y reinicia el formulario.
         </p>
       </div>
 
@@ -543,7 +631,7 @@
         <div class="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
           <div class="text-[10px] font-mono text-slate-400 uppercase">Cos φ Global (FP)</div>
           <div class="text-xl font-black font-mono text-white mt-1" id="valCosPhi">0.957</div>
-          <div class="text-[11px] text-emerald-400 font-semibold" id="valFPEval">Excelente (Sin penalización)</div>
+          <div class="text-[11px] text-emerald-400 font-semibold" id="valFPEval">Excelente (Dentro de norma)</div>
         </div>
 
         <div class="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
@@ -554,20 +642,20 @@
 
         <div class="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
           <div class="text-[10px] font-mono text-slate-400 uppercase">Fuente 1 (TR1 / GE1)</div>
-          <div class="text-base font-bold font-mono text-sky-400 mt-1" id="valCargaF1">50.5% Carga</div>
-          <div class="text-[11px] text-emerald-300" id="valReservaF1">Reserva: 619.0 kVA (49.5%)</div>
+          <div class="text-base font-bold font-mono text-sky-400 mt-1" id="valCargaF1">50.5% (TR1)</div>
+          <div class="text-[11px] text-emerald-300" id="valReservaF1">Reserva: 619.0 kVA / 1250 kVA</div>
         </div>
 
         <div class="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
           <div class="text-[10px] font-mono text-slate-400 uppercase">Fuente 2 (TR2 / GE2)</div>
-          <div class="text-base font-bold font-mono text-sky-400 mt-1" id="valCargaF2">47.0% Carga</div>
-          <div class="text-[11px] text-emerald-300" id="valReservaF2">Reserva: 663.0 kVA (53.0%)</div>
+          <div class="text-base font-bold font-mono text-sky-400 mt-1" id="valCargaF2">47.0% (TR2)</div>
+          <div class="text-[11px] text-emerald-300" id="valReservaF2">Reserva: 663.0 kVA / 1250 kVA</div>
         </div>
       </div>
 
       <div class="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 text-xs space-y-2">
         <div class="text-slate-300" id="diagNeutro">
-          <strong>Diagnóstico Neutro & Armónicos:</strong> Conforme con AEA 90364-7-710.
+          <strong>Diagnóstico Neutro, Tensiones & Armónicos:</strong> Conforme con AEA 90364-7-710.
         </div>
         <div class="text-slate-400 text-[11px]" id="diagObservaciones">
           <strong>Síntesis Técnica:</strong> Operación equilibrada en ambas barras.
@@ -580,15 +668,16 @@
   <!-- MODAL DE CONFIRMACIÓN -->
   <div id="modalConfirmacion" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl text-center space-y-4">
-      <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto border-2 border-emerald-400 animate-bounce">
+      <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto border-2 border-emerald-400">
         ✓
       </div>
-      <h3 class="text-xl font-black text-white">Datos registrados correctamente en la planilla</h3>
-      <p class="text-xs text-slate-300">
-        El paquete JSON con el Bloque de Mediciones y Bloque de Auditoría fue transmitido a Google Apps Script.
+      <h3 class="text-xl font-black text-white" id="modalTituloTxt">Datos registrados correctamente</h3>
+      <p class="text-xs text-slate-300" id="modalSubtituloTxt">
+        El paquete JSON con el Bloque de Mediciones y Bloque de Auditoría fue procesado.
       </p>
 
       <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-left text-xs font-mono text-slate-300 space-y-1">
+        <div>• <strong>Tipo / Criticidad:</strong> <span id="modalTipoCritTxt" class="text-sky-300"></span></div>
         <div>• <strong>Operarios asignados:</strong> <span id="modalOperariosTxt" class="text-amber-300 font-bold"></span></div>
         <div>• <strong>Dictamen AEA:</strong> <span id="modalDictamenTxt" class="text-emerald-400 font-bold"></span></div>
         <div>• <strong>Cos φ Global:</strong> <span id="modalCosPhiTxt"></span></div>
@@ -606,7 +695,6 @@
   </div>
 
   <script>
-    // LISTA DE OPERARIOS OFICIALES
     const LISTA_OPERARIOS = [
       'Murillo José Luis',
       'Novicov Federico',
@@ -624,6 +712,63 @@
     ];
 
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9qYPzKrB8bn3P84cdsWkar8NPWax9m73Q0BiPqSg3z6JKOYnHu9H7kUzr1sMI4s5brg/exec';
+    const OFFLINE_QUEUE_KEY = 'subestacion_lago_cola_offline_v1';
+
+    function getOfflineQueue() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOfflineQueue(queue) {
+      try {
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+      } catch (e) {
+        console.warn('No se pudo actualizar la cola offline:', e);
+      }
+      actualizarBadgeOffline();
+    }
+
+    function actualizarBadgeOffline() {
+      const q = getOfflineQueue();
+      const badge = document.getElementById('badgeColaOffline');
+      const count = document.getElementById('countColaOffline');
+      if (!badge || !count) return;
+      count.textContent = String(q.length);
+      if (q.length > 0) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    async function enviarPayloadRemoto(payload) {
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    async function reintentarColaOffline() {
+      if (!navigator.onLine) return;
+      const queue = getOfflineQueue();
+      if (queue.length === 0) return;
+
+      const restantes = [];
+      for (const item of queue) {
+        try {
+          await enviarPayloadRemoto({ ...item, reenviadoDesdeColaOffline: true });
+        } catch (err) {
+          restantes.push(item);
+        }
+      }
+      saveOfflineQueue(restantes);
+    }
 
     function inicializarOperarios() {
       const grid = document.getElementById('operatorsGrid');
@@ -680,7 +825,6 @@
       actualizarVistaOperarios();
     }
 
-    // CAPTURAR OPERARIOS MARCADOS
     function obtenerOperariosSeleccionados() {
       const checkboxes = document.querySelectorAll('input[name="operario"]:checked');
       const list = [];
@@ -789,20 +933,138 @@
       actualizarDiagramaYCalculos();
     }
 
-    function actualizarDiagramaYCalculos() {
+    function calcularMetricasActuales() {
       const int1 = document.getElementById('selInt1').value;
       const int2 = document.getElementById('selInt2').value;
       const q9Closed = document.getElementById('checkQ9').checked;
+
+      const s1 = parseFloat(document.getElementById('int1_sTotal').value) || 0;
+      const p1 = parseFloat(document.getElementById('int1_pTotal').value) || 0;
+      const q1 = parseFloat(document.getElementById('int1_qTotal').value) || 0;
+      const ne1 = parseFloat(document.getElementById('int1_ne').value) || 0;
+      const u0_1 = parseFloat(document.getElementById('int1_u0').value) || 0;
+
+      const s2 = parseFloat(document.getElementById('int2_sTotal').value) || 0;
+      const p2 = parseFloat(document.getElementById('int2_pTotal').value) || 0;
+      const q2 = parseFloat(document.getElementById('int2_qTotal').value) || 0;
+      const ne2 = parseFloat(document.getElementById('int2_ne').value) || 0;
+      const u0_2 = parseFloat(document.getElementById('int2_u0').value) || 0;
+
+      const u12_1 = parseFloat(document.getElementById('int1_u12').value) || 0;
+      const u23_1 = parseFloat(document.getElementById('int1_u23').value) || 0;
+      const u31_1 = parseFloat(document.getElementById('int1_u31').value) || 0;
+      const u1_1 = parseFloat(document.getElementById('int1_u1').value) || 0;
+      const u2_1 = parseFloat(document.getElementById('int1_u2').value) || 0;
+      const u3_1 = parseFloat(document.getElementById('int1_u3').value) || 0;
+
+      const u12_2 = parseFloat(document.getElementById('int2_u12').value) || 0;
+      const u23_2 = parseFloat(document.getElementById('int2_u23').value) || 0;
+      const u31_2 = parseFloat(document.getElementById('int2_u31').value) || 0;
+      const u1_2 = parseFloat(document.getElementById('int2_u1').value) || 0;
+      const u2_2 = parseFloat(document.getElementById('int2_u2').value) || 0;
+      const u3_2 = parseFloat(document.getElementById('int2_u3').value) || 0;
+
+      const pTot = p1 + p2;
+      const qTot = q1 + q2;
+      const sTot = s1 + s2;
+      const cosPhi = sTot > 0 ? Math.min(1.0, Math.max(0, pTot / sTot)) : 1.0;
+      const evaluacionFP = cosPhi >= 0.95 ? 'Excelente' : (cosPhi >= 0.92 ? 'Bueno' : (cosPhi >= 0.85 ? 'Regular' : 'Malo'));
+
+      const nom1 = int1 === 'T1' ? 1250 : (int1 === 'G1' ? 1505 : 0);
+      const nom2 = int2 === 'T2' ? 1250 : (int2 === 'G2' ? 1505 : 0);
+
+      const cargaF1 = nom1 > 0 ? parseFloat(((s1 / nom1) * 100).toFixed(1)) : 0;
+      const resF1 = nom1 > 0 ? parseFloat(Math.max(0, nom1 - s1).toFixed(1)) : 0;
+
+      const cargaF2 = nom2 > 0 ? parseFloat(((s2 / nom2) * 100).toFixed(1)) : 0;
+      const resF2 = nom2 > 0 ? parseFloat(Math.max(0, nom2 - s2).toFixed(1)) : 0;
+
+      const avgVLL1 = (u12_1 + u23_1 + u31_1) / 3 || 1;
+      const desbVLL1 = (Math.max(Math.abs(u12_1 - avgVLL1), Math.abs(u23_1 - avgVLL1), Math.abs(u31_1 - avgVLL1)) / avgVLL1) * 100;
+
+      const avgVLL2 = (u12_2 + u23_2 + u31_2) / 3 || 1;
+      const desbVLL2 = (Math.max(Math.abs(u12_2 - avgVLL2), Math.abs(u23_2 - avgVLL2), Math.abs(u31_2 - avgVLL2)) / avgVLL2) * 100;
+      const desbalanceVLL = parseFloat(Math.max(desbVLL1, desbVLL2).toFixed(2));
+
+      const avgVLN1 = (u1_1 + u2_1 + u3_1) / 3 || 1;
+      const asimVLN1 = (Math.max(Math.abs(u1_1 - avgVLN1), Math.abs(u2_1 - avgVLN1), Math.abs(u3_1 - avgVLN1)) / avgVLN1) * 100;
+
+      const avgVLN2 = (u1_2 + u2_2 + u3_2) / 3 || 1;
+      const asimVLN2 = (Math.max(Math.abs(u1_2 - avgVLN2), Math.abs(u2_2 - avgVLN2), Math.abs(u3_2 - avgVLN2)) / avgVLN2) * 100;
+      const asimetriaVLN = parseFloat(Math.max(asimVLN1, asimVLN2).toFixed(2));
+
+      const tipoActuacion = document.getElementById('tipoActuacion')?.value || 'Preventivo Programado';
+      const criticidadAsistencial = document.getElementById('criticidadAsistencial')?.value || 'Crítica - Continuidad asistencial asegurada';
+      const obsCampo = (document.getElementById('observacionesCampo')?.value || '').trim();
+
+      const eppOk = document.getElementById('srt_epp')?.checked ?? true;
+      const ausenciaTensionOk = document.getElementById('srt_ausenciaTension')?.checked ?? true;
+      const entornoOk = document.getElementById('srt_entorno')?.checked ?? true;
+
+      const alertas = [];
+      if (cargaF1 > 100) alertas.push(`Fuente 1 en sobrecarga (${cargaF1}%)`);
+      else if (cargaF1 > 80) alertas.push(`Fuente 1 con carga elevada (${cargaF1}%)`);
+      if (cargaF2 > 100) alertas.push(`Fuente 2 en sobrecarga (${cargaF2}%)`);
+      else if (cargaF2 > 80) alertas.push(`Fuente 2 con carga elevada (${cargaF2}%)`);
+      if (cosPhi < 0.85) alertas.push(`Factor de potencia bajo (${cosPhi.toFixed(3)})`);
+      if (desbalanceVLL > 2.0) alertas.push(`Desbalance V_LL (${desbalanceVLL}%)`);
+      if (asimetriaVLN > 2.0) alertas.push(`Asimetría V_LN (${asimetriaVLN}%)`);
+      if (ne1 > 150 || ne2 > 150) alertas.push(`Corriente de neutro elevada (Int1: ${ne1}A, Int2: ${ne2}A)`);
+      if (u0_1 > 5 || u0_2 > 5) alertas.push(`Tensión residual neutro-tierra U0 elevada (Int1: ${u0_1}V, Int2: ${u0_2}V)`);
+      if (!eppOk || !ausenciaTensionOk || !entornoOk) alertas.push('Checklist de seguridad SRT con ítems sin marcar');
+      if (criticidadAsistencial.includes('Emergencia') || tipoActuacion.includes('Emergencia')) {
+        alertas.push('Intervención o condición de emergencia asistencial');
+      }
+
+      let dictamenAEA = 'EXCELENTE';
+      let score = 98;
+      if (cargaF1 > 100 || cargaF2 > 100 || cosPhi < 0.80 || !eppOk || criticidadAsistencial.includes('Emergencia')) {
+        dictamenAEA = 'MALO';
+        score = 50;
+      } else if (cargaF1 > 80 || cargaF2 > 80 || cosPhi < 0.90 || desbalanceVLL > 3 || asimetriaVLN > 3 || !ausenciaTensionOk || !entornoOk) {
+        dictamenAEA = 'REGULAR';
+        score = 75;
+      } else if (cosPhi < 0.95 || alertas.length > 0) {
+        dictamenAEA = 'BUENO';
+        score = 88;
+      }
+
+      const alertaNeutro = `Int1: In=${ne1}A (U0=${u0_1}V) | Int2: In=${ne2}A (U0=${u0_2}V) | Desb V_LL=${desbalanceVLL}% | Asim V_LN=${asimetriaVLN}%. ${
+        alertas.length > 0 ? 'Alertas: ' + alertas.join(' · ') : 'Dentro de tolerancia AEA 90364-7-710.'
+      }`;
+
+      const srtResumen = `SRT[EPP:${eppOk ? 'OK' : 'NO'}, Consignación/0V:${ausenciaTensionOk ? 'OK' : 'NO'}, Entorno:${entornoOk ? 'OK' : 'NO'}]`;
+      const obsFinal = obsCampo || 'Operación dentro de los parámetros nominales sin novedades.';
+
+      const observacionesDetalladas = `Actuación: ${tipoActuacion}. Criticidad: ${criticidadAsistencial}. ${srtResumen}. Dictamen: ${dictamenAEA}. Cos φ: ${cosPhi.toFixed(3)} (${evaluacionFP}). S total: ${sTot.toFixed(1)} kVA. Fuente 1: ${int1} (${cargaF1}%, res: ${resF1} kVA). Fuente 2: ${int2} (${cargaF2}%, res: ${resF2} kVA). Q9: ${q9Closed ? 'CERRADO' : 'ABIERTO'}. Obs: ${obsFinal}.`;
+
+      return {
+        int1, int2, q9Closed,
+        s1, p1, q1, ne1, u0_1,
+        s2, p2, q2, ne2, u0_2,
+        pTot, qTot, sTot, cosPhi, evaluacionFP,
+        nom1, nom2, cargaF1, resF1, cargaF2, resF2,
+        desbalanceVLL, asimetriaVLN,
+        tipoActuacion, criticidadAsistencial,
+        eppOk, ausenciaTensionOk, entornoOk,
+        obsCampo, obsFinal, alertas,
+        alertaNeutro, observacionesDetalladas,
+        dictamenAEA, score
+      };
+    }
+
+    function actualizarDiagramaYCalculos() {
+      const m = calcularMetricasActuales();
 
       const srcTR1 = document.querySelector('input[name="src_tr1"]:checked')?.value === 'SI';
       const srcGE1 = document.querySelector('input[name="src_ge1"]:checked')?.value === 'SI';
       const srcTR2 = document.querySelector('input[name="src_tr2"]:checked')?.value === 'SI';
       const srcGE2 = document.querySelector('input[name="src_ge2"]:checked')?.value === 'SI';
 
-      const q1Closed = (int1 === 'G1');
-      const q2Closed = (int1 === 'T1');
-      const q3Closed = (int2 === 'G2');
-      const q4Closed = (int2 === 'T2');
+      const q1Closed = (m.int1 === 'G1');
+      const q2Closed = (m.int1 === 'T1');
+      const q3Closed = (m.int2 === 'G2');
+      const q4Closed = (m.int2 === 'T2');
 
       const COLOR_CERRADO = '#ef4444';
       const COLOR_ABIERTO = '#22c55e';
@@ -829,16 +1091,16 @@
       document.getElementById('lblQ3').textContent = q3Closed ? 'CERRADO' : 'ABIERTO';
       document.getElementById('lblQ3').setAttribute('fill', q3Closed ? COLOR_CERRADO : COLOR_ABIERTO);
 
-      document.getElementById('boxQ9').setAttribute('stroke', q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
-      document.getElementById('lineQ9').setAttribute('stroke', q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
-      document.getElementById('lblQ9').textContent = q9Closed ? 'CERRADO' : 'ABIERTO';
-      document.getElementById('lblQ9').setAttribute('fill', q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
+      document.getElementById('boxQ9').setAttribute('stroke', m.q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
+      document.getElementById('lineQ9').setAttribute('stroke', m.q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
+      document.getElementById('lblQ9').textContent = m.q9Closed ? 'CERRADO' : 'ABIERTO';
+      document.getElementById('lblQ9').setAttribute('fill', m.q9Closed ? COLOR_CERRADO : COLOR_ABIERTO);
 
       const barra1Energizada = (q2Closed && srcTR1) || (q1Closed && srcGE1);
       const barra2Energizada = (q4Closed && srcTR2) || (q3Closed && srcGE2);
 
-      const barra1Real = barra1Energizada || (q9Closed && barra2Energizada);
-      const barra2Real = barra2Energizada || (q9Closed && barra1Energizada);
+      const barra1Real = barra1Energizada || (m.q9Closed && barra2Energizada);
+      const barra2Real = barra2Energizada || (m.q9Closed && barra1Energizada);
 
       document.getElementById('lineTR1').setAttribute('stroke', srcTR1 ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('lineGE1').setAttribute('stroke', srcGE1 ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
@@ -852,79 +1114,51 @@
 
       document.getElementById('bus1').setAttribute('stroke', barra1Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('bus2').setAttribute('stroke', barra2Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
-      document.getElementById('lineEnlaceIzq').setAttribute('stroke', (barra1Real && q9Closed) ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
-      document.getElementById('lineEnlaceDer').setAttribute('stroke', (barra2Real && q9Closed) ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
+      document.getElementById('lineEnlaceIzq').setAttribute('stroke', (barra1Real && m.q9Closed) ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
+      document.getElementById('lineEnlaceDer').setAttribute('stroke', (barra2Real && m.q9Closed) ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('lineCarga1').setAttribute('stroke', barra1Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('arrowCarga1').setAttribute('fill', barra1Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('lineCarga2').setAttribute('stroke', barra2Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
       document.getElementById('arrowCarga2').setAttribute('fill', barra2Real ? COLOR_ENERGIZADO : COLOR_DESENERGIZADO);
 
-      const s1 = parseFloat(document.getElementById('int1_sTotal').value) || 0;
-      const p1 = parseFloat(document.getElementById('int1_pTotal').value) || 0;
-      const q1 = parseFloat(document.getElementById('int1_qTotal').value) || 0;
+      document.getElementById('valCosPhi').textContent = m.cosPhi.toFixed(3);
+      document.getElementById('valFPEval').textContent = `${m.evaluacionFP} (${m.cosPhi < 0.85 ? 'Riesgo de penalización' : 'Dentro de norma'})`;
 
-      const s2 = parseFloat(document.getElementById('int2_sTotal').value) || 0;
-      const p2 = parseFloat(document.getElementById('int2_pTotal').value) || 0;
-      const q2 = parseFloat(document.getElementById('int2_qTotal').value) || 0;
+      document.getElementById('valPotenciaS').innerHTML = `${m.sTot.toFixed(1)} <span class="text-xs font-normal">kVA</span>`;
+      document.getElementById('valPotenciaP').textContent = `P: ${m.pTot.toFixed(1)} kW | Q: ${m.qTot.toFixed(1)} kvar`;
 
-      const pTot = p1 + p2;
-      const qTot = q1 + q2;
-      const sTot = s1 + s2;
+      document.getElementById('valCargaF1').textContent = m.nom1 > 0 ? `${m.cargaF1.toFixed(1)}% (${m.int1 === 'T1' ? 'TR1' : 'GE1'})` : 'En reposo';
+      document.getElementById('valReservaF1').textContent = m.nom1 > 0 ? `Reserva: ${m.resF1.toFixed(1)} kVA / ${m.nom1} kVA` : '0 kVA';
 
-      let cosPhi = 1.0;
-      if (sTot > 0) cosPhi = Math.min(1.0, Math.max(0, pTot / sTot));
+      document.getElementById('valCargaF2').textContent = m.nom2 > 0 ? `${m.cargaF2.toFixed(1)}% (${m.int2 === 'T2' ? 'TR2' : 'GE2'})` : 'En reposo';
+      document.getElementById('valReservaF2').textContent = m.nom2 > 0 ? `Reserva: ${m.resF2.toFixed(1)} kVA / ${m.nom2} kVA` : '0 kVA';
 
-      const nom1 = int1 === 'T1' ? 1250 : (int1 === 'G1' ? 1505 : 0);
-      const nom2 = int2 === 'T2' ? 1250 : (int2 === 'G2' ? 1505 : 0);
-
-      const carga1 = nom1 > 0 ? (s1 / nom1) * 100 : 0;
-      const res1 = nom1 > 0 ? Math.max(0, nom1 - s1) : 0;
-
-      const carga2 = nom2 > 0 ? (s2 / nom2) * 100 : 0;
-      const res2 = nom2 > 0 ? Math.max(0, nom2 - s2) : 0;
-
-      document.getElementById('valCosPhi').textContent = cosPhi.toFixed(3);
-      const fpEval = cosPhi >= 0.95 ? 'Excelente' : (cosPhi >= 0.92 ? 'Bueno' : (cosPhi >= 0.85 ? 'Regular' : 'Malo'));
-      document.getElementById('valFPEval').textContent = `${fpEval} (${cosPhi < 0.85 ? 'Riesgo de penalización' : 'Dentro de norma'})`;
-
-      document.getElementById('valPotenciaS').innerHTML = `${sTot.toFixed(1)} <span class="text-xs font-normal">kVA</span>`;
-      document.getElementById('valPotenciaP').textContent = `P: ${pTot.toFixed(1)} kW | Q: ${qTot.toFixed(1)} kvar`;
-
-      document.getElementById('valCargaF1').textContent = nom1 > 0 ? `${carga1.toFixed(1)}% (${int1 === 'T1' ? 'TR1' : 'GE1'})` : 'En reposo';
-      document.getElementById('valReservaF1').textContent = nom1 > 0 ? `Reserva: ${res1.toFixed(1)} kVA / ${nom1} kVA` : '0 kVA';
-
-      document.getElementById('valCargaF2').textContent = nom2 > 0 ? `${carga2.toFixed(1)}% (${int2 === 'T2' ? 'TR2' : 'GE2'})` : 'En reposo';
-      document.getElementById('valReservaF2').textContent = nom2 > 0 ? `Reserva: ${res2.toFixed(1)} kVA / ${nom2} kVA` : '0 kVA';
-
-      let dictamen = 'EXCELENTE';
-      let score = 98;
-      if (carga1 > 100 || carga2 > 100 || cosPhi < 0.80) {
-        dictamen = 'MALO';
-        score = 50;
-      } else if (carga1 > 80 || carga2 > 80 || cosPhi < 0.90) {
-        dictamen = 'REGULAR';
-        score = 75;
-      } else if (cosPhi < 0.95) {
-        dictamen = 'BUENO';
-        score = 88;
-      }
+      document.getElementById('diagNeutro').innerHTML = `<strong>Diagnóstico Neutro, Tensiones & Armónicos:</strong> ${m.alertaNeutro}`;
+      document.getElementById('diagObservaciones').innerHTML = `<strong>Síntesis Operativa (${m.tipoActuacion} · ${m.criticidadAsistencial}):</strong> ${m.obsFinal}`;
 
       const badge = document.getElementById('badgeDictamen');
-      badge.textContent = `${dictamen} (${score}%)`;
+      badge.textContent = `${m.dictamenAEA} (${m.score}%)`;
       badge.className = `px-3 py-1 rounded-full text-xs font-mono font-extrabold border ${
-        dictamen === 'EXCELENTE' ? 'bg-emerald-950 text-emerald-400 border-emerald-600' :
-        dictamen === 'BUENO' ? 'bg-sky-950 text-sky-400 border-sky-600' :
-        dictamen === 'REGULAR' ? 'bg-amber-950 text-amber-400 border-amber-600' :
+        m.dictamenAEA === 'EXCELENTE' ? 'bg-emerald-950 text-emerald-400 border-emerald-600' :
+        m.dictamenAEA === 'BUENO' ? 'bg-sky-950 text-sky-400 border-sky-600' :
+        m.dictamenAEA === 'REGULAR' ? 'bg-amber-950 text-amber-400 border-amber-600' :
         'bg-rose-950 text-rose-400 border-rose-600'
       }`;
     }
 
     async function finalizarYEnviar() {
+      const m = calcularMetricasActuales();
+
+      if (m.alertas.length > 0 && !m.obsCampo) {
+        alert('Se detectaron condiciones de atención, maniobra de emergencia o ítems de seguridad/carga relevantes. Complete las observaciones de campo antes de enviar.');
+        document.getElementById('observacionesCampo')?.focus();
+        return;
+      }
+
       const btn = document.getElementById('btnEnviar');
       btn.disabled = true;
       btn.innerHTML = '<span>⏳ ENVIANDO A PLANILLA GOOGLE SHEETS...</span>';
 
-      // 1. CAPTURA SEGURA DE OPERARIOS (Texto y Arreglo)
       const operariosArr = obtenerOperariosSeleccionados();
       const operariosTexto = operariosArr.length > 0 ? operariosArr.join(', ') : 'Sin operarios asignados';
       const operariosPuntoYComa = operariosArr.length > 0 ? operariosArr.join('; ') : 'Sin operarios asignados';
@@ -932,9 +1166,12 @@
       const fechaInt1 = document.getElementById('fechaHoraInt1').value || new Date().toISOString().slice(0, 16);
       const fechaInt2 = document.getElementById('fechaHoraInt2').value || new Date().toISOString().slice(0, 16);
 
-      const int1 = document.getElementById('selInt1').value;
-      const int2 = document.getElementById('selInt2').value;
-      const q9Closed = document.getElementById('checkQ9').checked;
+      const redNormal = document.querySelector('input[name="src_redNormal"]:checked')?.value === 'SI';
+      const tr1 = document.querySelector('input[name="src_tr1"]:checked')?.value === 'SI';
+      const tr2 = document.querySelector('input[name="src_tr2"]:checked')?.value === 'SI';
+      const redEmergencia = document.querySelector('input[name="src_redEmergencia"]:checked')?.value === 'SI';
+      const ge1 = document.querySelector('input[name="src_ge1"]:checked')?.value === 'SI';
+      const ge2 = document.querySelector('input[name="src_ge2"]:checked')?.value === 'SI';
 
       const m1 = {
         l1: parseFloat(document.getElementById('int1_l1').value) || 0,
@@ -988,69 +1225,51 @@
         sTotal: parseFloat(document.getElementById('int2_sTotal').value) || 0,
       };
 
-      const pTot = m1.pTotal + m2.pTotal;
-      const qTot = m1.qTotal + m2.qTotal;
-      const sTot = m1.sTotal + m2.sTotal;
-      const cosPhi = sTot > 0 ? Math.min(1.0, Math.max(0, pTot / sTot)) : 1.0;
-      const evaluacionFP = cosPhi >= 0.95 ? 'Excelente' : (cosPhi >= 0.92 ? 'Bueno' : (cosPhi >= 0.85 ? 'Regular' : 'Malo'));
-
-      const nom1 = int1 === 'T1' ? 1250 : (int1 === 'G1' ? 1505 : 0);
-      const nom2 = int2 === 'T2' ? 1250 : (int2 === 'G2' ? 1505 : 0);
-      const cargaF1 = nom1 > 0 ? parseFloat(((m1.sTotal / nom1) * 100).toFixed(1)) : 0;
-      const resF1 = nom1 > 0 ? parseFloat(Math.max(0, nom1 - m1.sTotal).toFixed(1)) : 0;
-      const cargaF2 = nom2 > 0 ? parseFloat(((m2.sTotal / nom2) * 100).toFixed(1)) : 0;
-      const resF2 = nom2 > 0 ? parseFloat(Math.max(0, nom2 - m2.sTotal).toFixed(1)) : 0;
-
-      const avgVLL1 = (m1.u12 + m1.u23 + m1.u31) / 3 || 1;
-      const maxDevVLL1 = Math.max(Math.abs(m1.u12 - avgVLL1), Math.abs(m1.u23 - avgVLL1), Math.abs(m1.u31 - avgVLL1));
-      const desbVLL1 = (maxDevVLL1 / avgVLL1) * 100;
-
-      const avgVLL2 = (m2.u12 + m2.u23 + m2.u31) / 3 || 1;
-      const maxDevVLL2 = Math.max(Math.abs(m2.u12 - avgVLL2), Math.abs(m2.u23 - avgVLL2), Math.abs(m2.u31 - avgVLL2));
-      const desbVLL2 = (maxDevVLL2 / avgVLL2) * 100;
-      const desbalanceVLL = parseFloat(Math.max(desbVLL1, desbVLL2).toFixed(2));
-
-      const avgVLN1 = (m1.u1 + m1.u2 + m1.u3) / 3 || 1;
-      const asimVLN1 = (Math.max(Math.abs(m1.u1 - avgVLN1), Math.abs(m1.u2 - avgVLN1), Math.abs(m1.u3 - avgVLN1)) / avgVLN1) * 100;
-      const avgVLN2 = (m2.u1 + m2.u2 + m2.u3) / 3 || 1;
-      const asimVLN2 = (Math.max(Math.abs(m2.u1 - avgVLN2), Math.abs(m2.u2 - avgVLN2), Math.abs(m2.u3 - avgVLN2)) / avgVLN2) * 100;
-      const asimetriaVLN = parseFloat(Math.max(asimVLN1, asimVLN2).toFixed(2));
-
-      const alertaNeutro = `Int1: In=${m1.ne}A (U0=${m1.u0}V) | Int2: In=${m2.ne}A (U0=${m2.u0}V). Calidad dentro de tolerancia AEA 710.`;
-      const dictamenAEA = (cargaF1 > 100 || cargaF2 > 100 || cosPhi < 0.80) ? 'MALO' : ((cargaF1 > 80 || cargaF2 > 80 || cosPhi < 0.90) ? 'REGULAR' : (cosPhi < 0.95 ? 'BUENO' : 'EXCELENTE'));
-      const observacionesDetalladas = `Auditoría AEA 90364-7-710. Dictamen: ${dictamenAEA}. Cos phi global: ${cosPhi.toFixed(3)} (${evaluacionFP}). S total: ${sTot.toFixed(1)} kVA. Fuente 1: ${int1} (${cargaF1}% de carga, reserva: ${resF1} kVA). Fuente 2: ${int2} (${cargaF2}% de carga, reserva: ${resF2} kVA). Q9 acoplamiento: ${q9Closed ? 'CERRADO' : 'ABIERTO'}. Operarios a cargo: ${operariosTexto}.`;
-
-      // 2. PAQUETE JSON ESTRUCTURADO (CON TODAS LAS CLAVES Y ALIAS PARA OPERARIOS)
       const payload = {
         mediciones: {
           timestampEnvio: new Date().toISOString(),
           fechaHoraInt1: fechaInt1,
           fechaHoraInt2: fechaInt2,
+          tipoActuacion: m.tipoActuacion,
+          criticidadAsistencial: m.criticidadAsistencial,
+          seguridadSRT: {
+            epp: m.eppOk,
+            consignacionY0V: m.ausenciaTensionOk,
+            entornoYExtincion: m.entornoOk
+          },
           operarios: operariosTexto,
           operarios_a_cargo: operariosPuntoYComa,
           Operarios_a_Cargo: operariosPuntoYComa,
           operariosLista: operariosArr,
-          interruptor1: { posicion: int1, ...m1 },
-          interruptor2: { posicion: int2, ...m2 },
-          acoplamientoQ9: q9Closed ? 'CERRADO' : 'ABIERTO'
+          interruptor1: { posicion: m.int1, ...m1 },
+          interruptor2: { posicion: m.int2, ...m2 },
+          acoplamientoQ9: m.q9Closed ? 'CERRADO' : 'ABIERTO'
         },
 
         auditoria: {
-          cosPhi: parseFloat(cosPhi.toFixed(3)),
-          evaluacionFP,
-          cargaFuente1: cargaF1,
-          reservaFuente1: resF1,
-          cargaFuente2: cargaF2,
-          reservaFuente2: resF2,
-          desbalanceVLL,
-          asimetriaVLN,
-          alertaNeutro,
-          observacionesDetalladas,
-          dictamenAEA,
+          tipoActuacion: m.tipoActuacion,
+          criticidadAsistencial: m.criticidadAsistencial,
+          cosPhi: parseFloat(m.cosPhi.toFixed(3)),
+          evaluacionFP: m.evaluacionFP,
+          cargaFuente1: m.cargaF1,
+          reservaFuente1: m.resF1,
+          cargaFuente2: m.cargaF2,
+          reservaFuente2: m.resF2,
+          desbalanceVLL: m.desbalanceVLL,
+          asimetriaVLN: m.asimetriaVLN,
+          alertaNeutro: m.alertaNeutro,
+          observacionesDetalladas: m.observacionesDetalladas,
+          dictamenAEA: m.dictamenAEA,
           operariosResponsables: operariosTexto
         },
 
-        // TODAS LAS VARIANTES DE CLAVES DE OPERARIOS PARA GOOGLE SHEETS
+        // Fuentes e interruptores para Mediciones_Registro
+        redNormal, tr1, tr2, redEmergencia, ge1, ge2,
+        interruptor1: m.int1,
+        interruptor2: m.int2,
+        acoplamientoQ9: m.q9Closed ? 'CERRADO' : 'ABIERTO',
+
+        // Operarios
         operarios: operariosTexto,
         Operarios_a_Cargo: operariosPuntoYComa,
         operarios_a_cargo: operariosPuntoYComa,
@@ -1059,19 +1278,25 @@
         operariosTexto: operariosTexto,
         operariosLista: operariosArr,
 
+        // Nuevos campos operativos, SRT y criticidad
+        tipoActuacion: m.tipoActuacion,
+        criticidadAsistencial: m.criticidadAsistencial,
+        seguridadSRTResumen: `EPP:${m.eppOk ? 'SI' : 'NO'} | 0V:${m.ausenciaTensionOk ? 'SI' : 'NO'} | Entorno:${m.entornoOk ? 'SI' : 'NO'}`,
+        observacionesCampo: m.obsFinal,
+
         fechaHoraInt1: fechaInt1,
         fechaHoraInt2: fechaInt2,
-        cosPhi: parseFloat(cosPhi.toFixed(3)),
-        evaluacionFP,
-        cargaFuente1: cargaF1,
-        reservaFuente1: resF1,
-        cargaFuente2: cargaF2,
-        reservaFuente2: resF2,
-        desbalanceVLL,
-        asimetriaVLN,
-        alertaNeutro,
-        observacionesDetalladas,
-        dictamenAEA,
+        cosPhi: parseFloat(m.cosPhi.toFixed(3)),
+        evaluacionFP: m.evaluacionFP,
+        cargaFuente1: `${m.cargaF1}%`,
+        reservaFuente1: `${m.resF1} kVA (${m.nom1 > 0 ? (100 - m.cargaF1).toFixed(1) : 0}%)`,
+        cargaFuente2: `${m.cargaF2}%`,
+        reservaFuente2: `${m.resF2} kVA (${m.nom2 > 0 ? (100 - m.cargaF2).toFixed(1) : 0}%)`,
+        desbalanceVLL: `${m.desbalanceVLL}%`,
+        asimetriaVLN: `${m.asimetriaVLN}%`,
+        alertaNeutro: m.alertaNeutro,
+        observacionesDetalladas: m.observacionesDetalladas,
+        dictamenAEA: m.dictamenAEA,
 
         int1_l1: m1.l1, int1_l2: m1.l2, int1_l3: m1.l3, int1_ne: m1.ne,
         int1_u12: m1.u12, int1_u23: m1.u23, int1_u31: m1.u31,
@@ -1083,30 +1308,35 @@
         int2_u1: m2.u1, int2_u2: m2.u2, int2_u3: m2.u3, int2_u0: m2.u0,
         int2_pTotal: m2.pTotal, int2_qTotal: m2.qTotal, int2_sTotal: m2.sTotal,
 
-        sistema_sTotalKVA: sTot,
-        sistema_pTotalKW: pTot,
-        sistema_qTotalKvar: qTot
+        sistema_sTotalKVA: m.sTot,
+        sistema_pTotalKW: m.pTot,
+        sistema_qTotalKvar: m.qTot
       };
 
-      // 3. GENERAR RESPALDO CSV
       descargarCopiaCSV(payload);
 
-      // 4. ENVÍO POST A GOOGLE APPS SCRIPT
+      let guardadoEnCola = false;
       try {
-        await fetch(GOOGLE_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+        await enviarPayloadRemoto(payload);
+        await reintentarColaOffline();
       } catch (err) {
-        console.warn('POST finalizado:', err);
+        const q = getOfflineQueue();
+        q.push(payload);
+        saveOfflineQueue(q);
+        guardadoEnCola = true;
       }
 
-      // 5. MOSTRAR CONFIRMACIÓN
+      document.getElementById('modalTituloTxt').textContent = guardadoEnCola
+        ? 'Guardado en cola offline para envío automático'
+        : 'Datos registrados correctamente en la planilla';
+      document.getElementById('modalSubtituloTxt').textContent = guardadoEnCola
+        ? 'Sin conexión inmediata: el registro quedó en cola local y se reenviará al recuperar red.'
+        : 'El paquete JSON con el Bloque de Mediciones y Bloque de Auditoría fue transmitido a Google Apps Script.';
+
+      document.getElementById('modalTipoCritTxt').textContent = `${m.tipoActuacion} | ${m.criticidadAsistencial}`;
       document.getElementById('modalOperariosTxt').textContent = operariosTexto;
-      document.getElementById('modalDictamenTxt').textContent = dictamenAEA;
-      document.getElementById('modalCosPhiTxt').textContent = `${cosPhi.toFixed(3)} (${evaluacionFP})`;
+      document.getElementById('modalDictamenTxt').textContent = m.dictamenAEA;
+      document.getElementById('modalCosPhiTxt').textContent = `${m.cosPhi.toFixed(3)} (${m.evaluacionFP})`;
       document.getElementById('modalConfirmacion').classList.remove('hidden');
 
       btn.disabled = false;
@@ -1114,8 +1344,27 @@
     }
 
     function descargarCopiaCSV(p) {
-      const headers = ['Fecha_Int1', 'Fecha_Int2', 'Operarios_a_Cargo', 'CosPhi', 'Dictamen_AEA', 'S_Total_kVA', 'Carga_F1_Pct', 'Reserva_F1_kVA', 'Carga_F2_Pct', 'Reserva_F2_kVA'];
-      const values = [p.fechaHoraInt1, p.fechaHoraInt2, `"${p.operarios}"`, p.cosPhi, p.dictamenAEA, p.sistema_sTotalKVA, p.cargaFuente1, p.reservaFuente1, p.cargaFuente2, p.reservaFuente2];
+      const headers = [
+        'Fecha_Int1', 'Fecha_Int2', 'Tipo_Actuacion', 'Criticidad_Asistencial',
+        'Seguridad_SRT', 'Operarios_a_Cargo', 'CosPhi', 'Dictamen_AEA',
+        'S_Total_kVA', 'Carga_F1', 'Reserva_F1', 'Carga_F2', 'Reserva_F2', 'Observaciones'
+      ];
+      const values = [
+        p.fechaHoraInt1,
+        p.fechaHoraInt2,
+        `"${p.tipoActuacion}"`,
+        `"${p.criticidadAsistencial}"`,
+        `"${p.seguridadSRTResumen}"`,
+        `"${p.operarios}"`,
+        p.cosPhi,
+        p.dictamenAEA,
+        p.sistema_sTotalKVA,
+        `"${p.cargaFuente1}"`,
+        `"${p.reservaFuente1}"`,
+        `"${p.cargaFuente2}"`,
+        `"${p.reservaFuente2}"`,
+        `"${(p.observacionesCampo || '').replace(/"/g, '""')}"`
+      ];
       const csv = '\uFEFF' + headers.join(';') + '\r\n' + values.join(';');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1142,11 +1391,17 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    window.addEventListener('online', () => {
+      reintentarColaOffline();
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       cargarHoraActual('fechaHoraInt1');
       cargarHoraActual('fechaHoraInt2');
       inicializarOperarios();
+      actualizarBadgeOffline();
       actualizarDiagramaYCalculos();
+      reintentarColaOffline();
     });
   </script>
 </body>

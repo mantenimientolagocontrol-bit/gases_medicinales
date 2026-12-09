@@ -711,7 +711,7 @@
       'Uncos Luis'
     ];
 
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9qYPzKrB8bn3P84cdsWkar8NPWax9m73Q0BiPqSg3z6JKOYnHu9H7kUzr1sMI4s5brg/exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcLXxDVuVLOcwqOLB8AKxCQcusGO3h0by1lpUdsK2fjIRnWxGh-l51LYAPBUrOdRm43Q/exec';
     const OFFLINE_QUEUE_KEY = 'subestacion_lago_cola_offline_v1';
 
     function getOfflineQueue() {
@@ -1263,13 +1263,11 @@
           operariosResponsables: operariosTexto
         },
 
-        // Fuentes e interruptores para Mediciones_Registro
         redNormal, tr1, tr2, redEmergencia, ge1, ge2,
         interruptor1: m.int1,
         interruptor2: m.int2,
         acoplamientoQ9: m.q9Closed ? 'CERRADO' : 'ABIERTO',
 
-        // Operarios
         operarios: operariosTexto,
         Operarios_a_Cargo: operariosPuntoYComa,
         operarios_a_cargo: operariosPuntoYComa,
@@ -1278,7 +1276,6 @@
         operariosTexto: operariosTexto,
         operariosLista: operariosArr,
 
-        // Nuevos campos operativos, SRT y criticidad
         tipoActuacion: m.tipoActuacion,
         criticidadAsistencial: m.criticidadAsistencial,
         seguridadSRTResumen: `EPP:${m.eppOk ? 'SI' : 'NO'} | 0V:${m.ausenciaTensionOk ? 'SI' : 'NO'} | Entorno:${m.entornoOk ? 'SI' : 'NO'}`,
